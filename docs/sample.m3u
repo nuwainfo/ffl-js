@@ -1,0 +1,4 @@
+#EXTM3U
+# FFL deterministic streaming smoke test (UTF-8 text, not video)
+sample-part-1.txt
+sample-part-2.txt
