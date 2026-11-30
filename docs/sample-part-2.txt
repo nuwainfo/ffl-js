@@ -1,0 +1,1 @@
+This second segment arrived through a ReadableStream.
