@@ -160,9 +160,9 @@ stream:"import { createFFL } from '@nuwainfo/ffl-js/browser';\n\nconst response 
 };
 // File picker must run before the long boot, while user activation is valid.
 snippets.file=snippets.file.replace("const ffl = await createFFL({ wisp: WISP_URL });\nconst [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();","const [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();\nconst ffl = await createFFL({ wisp: WISP_URL });");
-function showCode(which){for(const [key,id] of [['file','codeFile'],['folder','codeFolder'],['stream','codeStream']])el[id].setAttribute('aria-pressed',String(key===which));el.codeLabel.textContent='JavaScript · '+({file:'File sharing',folder:'Folder sharing',stream:'Streaming a URL'}[which]);el.code.textContent="// Set WISP_URL to your own Wisp v1 server.\n"+snippets[which];}
+function showCode(which){for(const [key,id] of [['file','codeFile'],['folder','codeFolder'],['stream','codeStream']])el[id].setAttribute('aria-pressed',String(key===which));el.codeLabel.textContent='JavaScript · '+({file:'File sharing',folder:'Folder sharing',stream:'Streaming a URL'}[which]);el.code.textContent=snippets[which].replace("import { createFFL } from '@nuwainfo/ffl-js/browser';","import { createFFL } from '@nuwainfo/ffl-js/browser';\nconst WISP_URL = 'wss://your-wisp.example/';"+(which==='stream'?"\nconst FILE_URL = 'https://example.com/file.bin';":""));}
 el.codeFile.onclick=()=>showCode('file');el.codeFolder.onclick=()=>showCode('folder');el.codeStream.onclick=()=>showCode('stream');showCode('file');
-el.cdnCode.textContent="import { createFFL } from\n  '"+CDN+"';\n\nconst ffl = await createFFL({ wisp: WISP_URL });";
+el.cdnCode.textContent="import { createFFL } from\n  '"+CDN+"';\n\nconst ffl = await createFFL({ wisp: 'wss://your-wisp.example/' });";
 async function copy(button,text){try{await navigator.clipboard.writeText(text);const prev=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=prev,1400);}catch{status('Could not copy','error','Select and copy the text manually.');}}
 el.copyInstall.onclick=()=>copy(el.copyInstall,el.installCode.textContent);
 el.copyCode.onclick=()=>copy(el.copyCode,el.code.textContent);
@@ -219,6 +219,7 @@ async function bootstrap(){
   }
   sessionStorage.removeItem('ffl-coi-reload');supported=true;warning('');update();
 }
+if(new URLSearchParams(location.search).get('mode')==='stream')modeTo('remote');
 update();bootstrap().catch(e=>warning(e.message));
 </script>
 </body>
