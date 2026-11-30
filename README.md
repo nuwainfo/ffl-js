@@ -212,6 +212,8 @@ const result = await raw(['download', '--help']);
 
 ## Browser
 
+[Open the browser playground](https://nuwainfo.github.io/ffl-js/) (GitHub Pages, once enabled). It uses the published npm SDK and includes file/folder sharing, URL streaming, sample playlists, transfer status, and copyable integration examples. A Wisp endpoint that allows the page origin is required.
+
 `@nuwainfo/ffl-js/browser` runs the same `ffl.com` in the page and shares what the page
 can already read: a `File`, a `FileList` (from `<input webkitdirectory>` it keeps the
 folder structure), a `Blob` with the `name` option, or a `FileSystemFileHandle` /
@@ -221,8 +223,9 @@ The SDK never opens a picker; the application obtains access first.
 ```js
 import { createFFL } from '@nuwainfo/ffl-js/browser';
 
-const ffl = await createFFL();
-const directory = await showDirectoryPicker();
+// Call the picker from a user gesture before starting the runtime.
+const directory = await showDirectoryPicker({ mode: 'read' });
+const ffl = await createFFL({ wisp: 'wss://your-wisp.example/' });
 const session = await ffl.share(directory, { e2ee: true });
 
 console.log(session.link);
@@ -240,7 +243,7 @@ HTTP relay instead. Keep the page open while the link is used. `shareText()`,
 `shareBytes()` and `shareStream()` (a `ReadableStream`) work as in Node.js; `download()`
 and `keygen()` are Node.js only.
 
-`createFFL()` needs no options. Its defaults are in `BrowserAssets.DEFAULTS`:
+`createFFL()` has defaults in `BrowserAssets.DEFAULTS`. Outside localhost and unkernel.dev, supply a Wisp endpoint that accepts your page's Origin:
 
 | Option | Default |
 | --- | --- |
@@ -260,15 +263,14 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-To try it from a checkout, run `node scripts/serve.js` in Chrome or Edge and open
-`http://localhost:8080/examples/browser/`. Serve the repository root this way: a plain
-static server in `examples/` cannot reach `src/` and sends no COOP/COEP headers. Firefox
-and Safari do not have JSPI yet; the examples say so instead of failing silently.
+To try the published SDK from a checkout, run `node scripts/serve.js` and open
+`http://localhost:8080/docs/` in Chrome or Edge. The playground checks JSPI and
+cross-origin isolation before starting the runtime. For GitHub Pages, select **Settings → Pages → Deploy from a branch → main → /docs**. Set `PUBLIC_WISP` in `docs/config.js` to a trusted production Wisp v1 server allowing `https://nuwainfo.github.io`, or enter an endpoint in the playground's Network settings. The unkernel development Wisp is used only on localhost. The scoped service worker adds COOP/COEP to the Pages navigation and reloads once.
 
 ### Streaming a URL
 
 `shareStream()` takes any `ReadableStream`, so a page can share data while it is still
-arriving. `examples/browser/streaming.html` shares a pasted URL this way: a direct media
+arriving. The unified browser playground shares a pasted URL this way: a direct media
 file streams its body, and an HLS (`.m3u8`) or M3U (`.m3u`) playlist is joined into one
 file as its segments are fetched. A master playlist uses its highest-bandwidth variant;
 fMP4 playlists start with their `EXT-X-MAP` init segment.
@@ -281,9 +283,7 @@ const session = await ffl.shareStream(source.stream, { name: source.name, e2ee: 
 ```
 
 The media server must allow CORS from the page. Live, encrypted and byte-range playlists
-are rejected, because their segments cannot be joined into a playable file. Pages such as
-YouTube are not media URLs: they send no CORS headers, and their terms do not allow
-downloading.
+are rejected, because their segments cannot be joined into a playable file. Try the same-origin `docs/sample.m3u` (a tiny two-part text fixture) or the public Big Buck Bunny HLS sample in the playground. The latter is a third-party test asset; availability and CORS depend on its host.
 
 ## Development
 
