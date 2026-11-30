@@ -55,7 +55,7 @@
         <input class="textinput" id="address" type="url" placeholder="https://example.com/video.m3u8">
         <div class="row">
           <button id="sampleSmall" class="sample">Use sample M3U (tiny text test)</button>
-          <button id="sampleVideo" class="sample">Use Big Buck Bunny HLS</button>
+          <button id="sampleVideo" class="sample">Use Big Buck Bunny HLS (larger)</button>
         </div>
         <p class="hint">Direct files, M3U and finished HLS playlists are supported. Remote sources must allow CORS; live, encrypted and byte-range playlists are not supported.</p>
       </div>
@@ -97,6 +97,7 @@
         <button class="tab" id="codeFile" aria-pressed="true">File</button>
         <button class="tab" id="codeFolder" aria-pressed="false">Folder</button>
         <button class="tab" id="codeStream" aria-pressed="false">Stream</button>
+        <button class="tab" id="codePlaylist" aria-pressed="false">Playlist</button>
       </div>
       <div class="codeblock">
         <div class="codehead"><span id="codeLabel">JavaScript · File sharing</span><button id="copyCode">Copy</button></div>
@@ -122,7 +123,7 @@ const CDN = 'https://cdn.jsdelivr.net/npm/@nuwainfo/ffl-js@0.2.0/src/ffl/browser
 const DEV_WISP = 'wss://wisp.unkernel.dev:6680/';
 const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 const $ = id => document.getElementById(id);
-const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','transport','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
+const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','transport','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
 let mode='local', source=null, client=null, clientWisp=null, run=null, supported=false;
 el.wisp.value=new URLSearchParams(location.search).get('wisp') || PUBLIC_WISP || (local?DEV_WISP:'');
 if(!el.wisp.value) el.advanced.open=true;
@@ -151,8 +152,8 @@ el.pickFolder.onclick=async()=>{
 el.folder.onchange=()=>{if(el.folder.files.length){const list=Array.from(el.folder.files);select(list,(list[0].webkitRelativePath.split('/')[0]||'Folder')+' · '+list.length+' files');}el.folder.value='';};
 el.drop.ondragover=e=>{e.preventDefault();if(!run)el.drop.classList.add('over');};el.drop.ondragleave=()=>el.drop.classList.remove('over');el.drop.ondrop=e=>{e.preventDefault();el.drop.classList.remove('over');if(!run)selectFiles(e.dataTransfer.files);};
 el.address.oninput=update;el.wisp.oninput=update;
-el.sampleSmall.onclick=()=>setAddress(new URL('./sample.m3u',location.href).href);
-el.sampleVideo.onclick=()=>setAddress('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8');
+el.sampleSmall.onclick=()=>{setAddress(new URL('./sample.m3u',location.href).href);showCode('playlist');};
+el.sampleVideo.onclick=()=>{setAddress('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8');showCode('playlist');};
 const snippets={
 file:"// Run from a user action; the app owns file access.\nimport { createFFL } from '@nuwainfo/ffl-js/browser';\n\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();\nconst session = await ffl.share(file, { e2ee: true });\n\nconsole.log(session.link);\nsession.on('progress', ({ data }) => console.log(data));\nawait session.wait();\nawait ffl.close();",
 folder:"import { createFFL } from '@nuwainfo/ffl-js/browser';\n\n// Call the picker in a click handler, before booting.\nconst folder = await showDirectoryPicker({ mode: 'read' });\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst session = await ffl.share(folder, { e2ee: true });\n\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();",
@@ -160,8 +161,9 @@ stream:"import { createFFL } from '@nuwainfo/ffl-js/browser';\n\nconst response 
 };
 // File picker must run before the long boot, while user activation is valid.
 snippets.file=snippets.file.replace("const ffl = await createFFL({ wisp: WISP_URL });\nconst [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();","const [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();\nconst ffl = await createFFL({ wisp: WISP_URL });");
-function showCode(which){for(const [key,id] of [['file','codeFile'],['folder','codeFolder'],['stream','codeStream']])el[id].setAttribute('aria-pressed',String(key===which));el.codeLabel.textContent='JavaScript · '+({file:'File sharing',folder:'Folder sharing',stream:'Streaming a URL'}[which]);el.code.textContent=snippets[which].replace("import { createFFL } from '@nuwainfo/ffl-js/browser';","import { createFFL } from '@nuwainfo/ffl-js/browser';\nconst WISP_URL = 'wss://your-wisp.example/';"+(which==='stream'?"\nconst FILE_URL = 'https://example.com/file.bin';":""));}
-el.codeFile.onclick=()=>showCode('file');el.codeFolder.onclick=()=>showCode('folder');el.codeStream.onclick=()=>showCode('stream');showCode('file');
+snippets.playlist="import { createFFL } from '@nuwainfo/ffl-js/browser';\n// Copy remote_source.js from this example into your project.\nimport { RemoteSource } from './remote_source.js';\n\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst source = await RemoteSource.open(PLAYLIST_URL);\nconst session = await ffl.shareStream(source.stream, {\n  name: source.name, e2ee: true\n});\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();";
+function showCode(which){for(const [key,id] of [['file','codeFile'],['folder','codeFolder'],['stream','codeStream'],['playlist','codePlaylist']])el[id].setAttribute('aria-pressed',String(key===which));el.codeLabel.textContent='JavaScript · '+({file:'File sharing',folder:'Folder sharing',stream:'Streaming a URL',playlist:'Streaming a playlist'}[which]);el.code.textContent=snippets[which].replace("import { createFFL } from '@nuwainfo/ffl-js/browser';","import { createFFL } from '@nuwainfo/ffl-js/browser';\nconst WISP_URL = 'wss://your-wisp.example/';"+(which==='stream'?"\nconst FILE_URL = 'https://example.com/file.bin';":which==='playlist'?"\nconst PLAYLIST_URL = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';":""));}
+el.codeFile.onclick=()=>showCode('file');el.codeFolder.onclick=()=>showCode('folder');el.codeStream.onclick=()=>showCode('stream');el.codePlaylist.onclick=()=>showCode('playlist');showCode('file');
 el.cdnCode.textContent="import { createFFL } from\n  '"+CDN+"';\n\nconst ffl = await createFFL({ wisp: 'wss://your-wisp.example/' });";
 async function copy(button,text){try{await navigator.clipboard.writeText(text);const prev=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=prev,1400);}catch{status('Could not copy','error','Select and copy the text manually.');}}
 el.copyInstall.onclick=()=>copy(el.copyInstall,el.installCode.textContent);
