@@ -29,7 +29,7 @@ export type TransferModeValue = typeof TransferMode[keyof typeof TransferMode];
 
 export class FFLHookEvent {
   readonly name: string;
-  readonly semanticName: 'ready' | 'progress' | 'transport' | 'completed' | null;
+  readonly semanticName: 'ready' | 'started' | 'progress' | 'completed' | 'failed' | null;
   readonly timestamp: string | null;
   readonly data: Readonly<Record<string, unknown>>;
   readonly raw: Readonly<Record<string, unknown>>;

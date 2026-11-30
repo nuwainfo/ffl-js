@@ -35,7 +35,10 @@ test('share sends events to a hook URL', async () => {
     }
 
     requests.push({ path: request.url, body: Buffer.concat(chunks) });
-    response.writeHead(204).end();
+    response.writeHead(200, {
+      'content-type': 'application/json',
+      'content-length': 2,
+    }).end('{}');
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -66,6 +69,10 @@ test('share sends events to a hook URL', async () => {
         );
 
         assert.ok(endpointEvents.length > 0);
+        const completed = session.eventHistory.filter(
+          (event) => event.semanticName === 'completed',
+        );
+        assert.deepEqual(completed.map((event) => event.name), ['/transfer/complete']);
 
         const replayed = [];
         session.onRaw('/hook/server/endpoints/register', (event) => replayed.push(event));

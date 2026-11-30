@@ -17,11 +17,17 @@
 
 import { createServer } from 'node:http';
 
+// FFL posts one integrated /transfer/* event for every HTTP, WebRTC, and
+// direct P2P transfer. Semantic listeners bind to those names, plus
+// /share/available. Transport-specific events stay on the raw channel, so one
+// transfer notifies each semantic listener once.
+const HOOK_OK_BODY = '{}';
 const SEMANTIC_EVENT_NAMES = new Map([
-  ['/hook/server/endpoints/register', 'ready'],
-  ['/hook/transfer/progress', 'progress'],
-  ['/hook/transfer/transport', 'transport'],
-  ['/hook/transfer/complete', 'completed'],
+  ['/share/available', 'ready'],
+  ['/transfer/create', 'started'],
+  ['/transfer/progress', 'progress'],
+  ['/transfer/complete', 'completed'],
+  ['/transfer/fail', 'failed'],
 ]);
 
 export class FFLHookEvent {
@@ -193,8 +199,11 @@ export class FFLHookEventChannel {
       const event = new FFLHookEvent(JSON.parse(body));
       const listenerCalls = this._publish(event, { deferListeners: true });
 
-      response.writeHead(204);
-      response.end();
+      response.writeHead(200, {
+        'content-type': 'application/json',
+        'content-length': Buffer.byteLength(HOOK_OK_BODY),
+      });
+      response.end(HOOK_OK_BODY);
 
       this._dispatchListeners(listenerCalls);
       this._forward(request.method, body);

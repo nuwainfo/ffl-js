@@ -136,9 +136,9 @@ test('share projects FFL hook payloads as replayable semantic events', async () 
   const session = await new FFLClient(binding).share('file.txt');
 
   const payload = {
-    event: '/hook/server/endpoints/register',
+    event: '/share/available',
     timestamp: '2026-09-07T00:00:00Z',
-    data: { fileName: 'file.txt', fileSize: 5 },
+    data: { name: 'file.txt', fileSize: 5, link: 'https://example.test/share' },
   };
 
   const response = await fetch(hookUrl, {
@@ -147,10 +147,12 @@ test('share projects FFL hook payloads as replayable semantic events', async () 
     body: JSON.stringify(payload),
   });
 
-  assert.equal(response.status, 204);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), '{}');
   assert.equal(session.eventHistory.length, 1);
   assert.equal(session.eventHistory[0].name, payload.event);
-  assert.equal(session.eventHistory[0].data.fileName, 'file.txt');
+  assert.equal(session.eventHistory[0].semanticName, 'ready');
+  assert.equal(session.eventHistory[0].data.name, 'file.txt');
 
   const semantic = [];
   const raw = [];
@@ -194,8 +196,8 @@ test('share bounds hook history and never waits for webhook forwarding', async (
       body: JSON.stringify({ event: 'second' }),
     });
 
-    assert.equal(first.status, 204);
-    assert.equal(second.status, 204);
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 200);
     assert.deepEqual(session.eventHistory.map((event) => event.name), ['second']);
   } finally {
     await session.close();
@@ -208,7 +210,7 @@ test('hook responses do not wait for local event listeners', async () => {
   const channel = await FFLHookEventChannel.create();
   const shared = new SharedArrayBuffer(4);
 
-  channel.on('/hook/transfer/progress', () => {
+  channel.on('/transfer/progress', () => {
     Atomics.wait(new Int32Array(shared), 0, 0, 300);
   });
 
@@ -227,14 +229,14 @@ test('hook responses do not wait for local event listeners', async () => {
     const started = performance.now();
     await channel._handle(
       Readable.from([Buffer.from(JSON.stringify({
-        event: '/hook/transfer/progress',
+        event: '/transfer/progress',
         data: { index: 1 },
       }))]),
       response,
     );
 
     assert.ok(performance.now() - started < 100);
-    assert.equal(response.status, 204);
+    assert.equal(response.status, 200);
     assert.equal(response.ended, true);
   } finally {
     await channel.close();
