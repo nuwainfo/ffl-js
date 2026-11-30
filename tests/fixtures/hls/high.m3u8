@@ -1,0 +1,10 @@
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-TARGETDURATION:4
+#EXTINF:4.0,
+high_0.ts
+#EXTINF:4.0,
+high_1.ts
+#EXTINF:4.0,
+high_2.ts
+#EXT-X-ENDLIST

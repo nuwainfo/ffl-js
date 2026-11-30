@@ -15,47 +15,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { DownloadResult, DownloadSession, KeygenResult, ShareSession } from './models.js';
-import type { APEProcessResult, ProcessSession, RawOptions } from './_runtime.js';
 import type { Readable } from 'node:stream';
 
-export interface ShareOptions {
-  name?: string | null;
-  e2ee?: boolean;
-  authUser?: string | null;
-  authPassword?: string | null;
-  maxDownloads?: number | null;
-  timeoutSeconds?: number | null;
-  hookUrl?: string | null;
-  captureHookEvents?: boolean;
-  eventHistoryLimit?: number;
-  proxy?: string | null;
-  exclude?: string | null;
-  recipientAuth?: string | null;
-  pickupCode?: string | null;
-  recipientPublicKey?: string | null;
-  recipientEmail?: string | null;
-  recipientOtpApiBase?: string | null;
-  alias?: string | null;
-  receipt?: string | boolean | null;
-  receiptConfirm?: string | boolean | null;
-  forceRelay?: boolean;
-  upload?: string | boolean | null;
-  resumeUpload?: boolean;
-  vfs?: boolean;
-  preferredTunnel?: string | null;
-  port?: number | null;
-  invite?: boolean;
-  pause?: number | null;
-  enableReporting?: boolean;
-  qr?: string | boolean | null;
-  stdinCache?: string | null;
-  logLevel?: string | null;
-}
+import type { FFLClientBase, ShareBinding } from './base.js';
+import type { DownloadResult, DownloadSession, KeygenResult } from './models.js';
+import type { APEProcessResult, ProcessSession } from './_runtime.js';
 
-export interface ShareContentOptions extends ShareOptions {
-  name?: string;
-}
+export type { ShareContentOptions, ShareOptions } from './base.js';
 
 export interface DownloadOptions {
   outputPath?: string | null;
@@ -68,8 +34,9 @@ export interface DownloadOptions {
   recipientPrivateKey?: string | null;
   signal?: AbortSignal | null;
   enableReporting?: boolean;
-  hookUrl?: string | null;
+  hookURL?: string | null;
   logLevel?: string | null;
+  logFile?: string | null;
 }
 
 export interface DownloadStreamOptions extends Omit<DownloadOptions, 'outputPath'> {}
@@ -77,38 +44,23 @@ export interface DownloadStreamOptions extends Omit<DownloadOptions, 'outputPath
 export interface KeygenOptions {
   enableReporting?: boolean;
   logLevel?: string | null;
+  logFile?: string | null;
 }
 
-export interface LowLevelBinding {
-  version(parameters?: Record<string, unknown>): Promise<string>;
-  share(parameters?: Record<string, unknown>): Promise<ProcessSession>;
+export interface LowLevelBinding extends ShareBinding {
   download(parameters: Record<string, unknown>): Promise<ProcessSession>;
   keygen(parameters?: Record<string, unknown>): Promise<APEProcessResult>;
-  raw(
-    arguments_: readonly unknown[],
-    options?: RawOptions,
-  ): Promise<APEProcessResult | ProcessSession>;
 }
 
-export class FFLClient {
+export type NodeDownloadSession = DownloadSession<Readable, Buffer>;
+
+export class FFLClient extends FFLClientBase<string | readonly string[], Readable, Readable> {
   constructor(binding?: LowLevelBinding);
-  version(): Promise<string>;
-  share(
-    paths: string | readonly string[],
-    options?: ShareOptions,
-  ): Promise<ShareSession>;
-  shareText(text: string, options?: ShareContentOptions): Promise<ShareSession>;
-  shareBytes(data: Uint8Array, options?: ShareContentOptions): Promise<ShareSession>;
-  shareStream(readable: Readable, options?: ShareContentOptions): Promise<ShareSession>;
   download(url: string, options?: DownloadOptions): Promise<DownloadResult>;
-  startDownload(url: string, options?: DownloadOptions): Promise<DownloadSession>;
+  startDownload(url: string, options?: DownloadOptions): Promise<NodeDownloadSession>;
   downloadStream(
     url: string,
     options?: DownloadStreamOptions,
-  ): Promise<DownloadSession>;
+  ): Promise<NodeDownloadSession>;
   keygen(name?: string | null, options?: KeygenOptions): Promise<KeygenResult>;
-  raw(
-    arguments_: readonly unknown[],
-    options?: RawOptions,
-  ): Promise<APEProcessResult | ProcessSession>;
 }

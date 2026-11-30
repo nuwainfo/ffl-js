@@ -15,8 +15,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Readable } from 'node:stream';
 import type { APEProcessResult, ProcessSession } from './_runtime.js';
+import type { FFLHookEvent } from './events.js';
 
 export const TransferMode: Readonly<{
   UNKNOWN: 'unknown';
@@ -27,30 +27,27 @@ export const TransferMode: Readonly<{
 
 export type TransferModeValue = typeof TransferMode[keyof typeof TransferMode];
 
-export class FFLHookEvent {
-  readonly name: string;
-  readonly semanticName: 'ready' | 'started' | 'progress' | 'completed' | 'failed' | null;
-  readonly timestamp: string | null;
-  readonly data: Readonly<Record<string, unknown>>;
-  readonly raw: Readonly<Record<string, unknown>>;
-}
-
-export class ShareSession {
-  constructor(session: ProcessSession, cleanupPaths?: readonly string[]);
+// TStream is the platform's stream type: Node.js Readable, or a browser ReadableStream.
+export class ShareSession<TStream = AsyncIterable<Uint8Array>> {
+  constructor(
+    session: ProcessSession,
+    eventChannel?: unknown,
+    releases?: ReadonlyArray<() => Promise<void>>,
+  );
   readonly argv: readonly string[];
   readonly link: string;
   readonly pid: number | undefined;
   readonly running: boolean;
   readonly returnCode: number | null;
-  readonly stdout: Readable;
-  readonly stderr: Readable;
+  readonly stdout: TStream;
+  readonly stderr: TStream;
   readonly eventHistory: readonly FFLHookEvent[];
   on(name: string, listener: (event: FFLHookEvent) => void): this;
   onRaw(name: string, listener: (event: FFLHookEvent) => void): this;
   events(): AsyncIterableIterator<FFLHookEvent>;
   rawEvents(): AsyncIterableIterator<FFLHookEvent>;
-  attachCleanupPaths(paths: readonly string[]): ShareSession;
-  iterStdout(): AsyncGenerator<Buffer>;
+  attachRelease(release: () => Promise<void>): this;
+  iterStdout(): AsyncGenerator<Uint8Array>;
   wait(timeoutSeconds?: number | null): Promise<number>;
   stop(timeoutSeconds?: number): Promise<void>;
   close(): Promise<void>;
@@ -71,16 +68,16 @@ export class DownloadResult {
   readonly stderr: string;
 }
 
-export class DownloadSession {
+export class DownloadSession<TStream = AsyncIterable<Uint8Array>, TChunk = Uint8Array> {
   readonly argv: readonly string[];
   readonly pid: number | undefined;
   readonly running: boolean;
   readonly returnCode: number | null;
   readonly cancelled: boolean;
-  readonly stdout: Readable;
-  readonly stderr: Readable;
+  readonly stdout: TStream;
+  readonly stderr: TStream;
   readonly done: Promise<DownloadResult>;
-  iterStdout(): AsyncGenerator<Buffer>;
+  iterStdout(): AsyncGenerator<TChunk>;
   abort(timeoutSeconds?: number): Promise<void>;
   stop(timeoutSeconds?: number): Promise<void>;
   close(): Promise<void>;

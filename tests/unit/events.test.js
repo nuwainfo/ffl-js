@@ -18,7 +18,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { FFLHookEventChannel } from '../../src/ffl/events.js';
+import { FFLHookEventChannel } from '../../src/ffl/node/hook_channels.js';
 
 const FFL_EVENTS = [
   ['/hook/server/endpoints/register', null],

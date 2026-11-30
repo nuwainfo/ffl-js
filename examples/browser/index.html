@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FFL in the browser</title>
+    <style>
+      body {
+        font: 15px system-ui, sans-serif;
+        max-width: 640px;
+        margin: 32px auto;
+        padding: 0 16px;
+      }
+
+      button {
+        padding: 8px 14px;
+        margin: 4px 4px 4px 0;
+      }
+
+      input[readonly] {
+        width: 100%;
+        padding: 6px;
+      }
+
+      #status {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>FFL in the browser</h1>
+    <p>Pick a file or folder, then share it. Keep this page open while it is downloaded.</p>
+    <p>To share a remote file or playlist as it streams, see the <a href="streaming.html">streaming example</a>.</p>
+    <p id="problem" role="alert" style="color: #a51c21"></p>
+    <button id="pickFiles">Choose files</button>
+    <button id="pickDirectory">Choose folder</button>
+    <input id="files" type="file" multiple hidden />
+    <p id="selection">Nothing selected</p>
+    <label><input id="relay" type="checkbox" /> Force HTTP relay</label>
+    <div>
+      <button id="share" disabled>Share</button>
+      <button id="stop" disabled>Stop</button>
+    </div>
+    <p id="status" role="status">Idle</p>
+    <input id="link" readonly hidden />
+    <p id="transport"></p>
+
+    <script type="module">
+      import { ExampleSupport } from './example_support.js';
+
+      class SharePage {
+        static element(id) {
+          return document.getElementById(id);
+        }
+
+        constructor() {
+          this._sources = null;
+          this._client = null;
+          this._session = null;
+        }
+
+        _status(text) {
+          SharePage.element('status').textContent = text;
+        }
+
+        _select(sources, label) {
+          this._sources = sources;
+          SharePage.element('selection').textContent = label;
+          SharePage.element('share').disabled = false;
+        }
+
+        async _pickDirectory() {
+          try {
+            const directory = await showDirectoryPicker({ mode: 'read' });
+            this._select(directory, directory.name);
+          } catch (error) {
+            if (error.name !== 'AbortError') {
+              this._status(error.message);
+            }
+          }
+        }
+
+        async _share() {
+          SharePage.element('share').disabled = true;
+          SharePage.element('stop').disabled = false;
+
+          try {
+            if (this._client === null) {
+              const { createFFL } = await ExampleSupport.loadSDK();
+              this._status('Starting Linux and FFL…');
+              this._client = await createFFL();
+              this._client.onTransport(({ transport }) => {
+                SharePage.element('transport').textContent = transport;
+              });
+            }
+
+            this._session = await this._client.share(this._sources, {
+              e2ee: true,
+              forceRelay: SharePage.element('relay').checked,
+            });
+            this._session.on('progress', ({ data }) => {
+              this._status(`Sending: ${data.bytesTransferred ?? 0} bytes`);
+            });
+
+            SharePage.element('link').value = this._session.link;
+            SharePage.element('link').hidden = false;
+            this._status('Shared. Waiting for the recipient…');
+
+            await this._session.wait();
+            this._status('Share finished');
+          } catch (error) {
+            this._status(error.message);
+          } finally {
+            SharePage.element('share').disabled = false;
+            SharePage.element('stop').disabled = true;
+          }
+        }
+
+        bind() {
+          SharePage.element('problem').textContent = ExampleSupport.problems().join(' ');
+          SharePage.element('pickFiles').onclick = () => SharePage.element('files').click();
+          SharePage.element('files').onchange = (event) => {
+            const files = event.target.files;
+            this._select(files, `${files.length} file(s)`);
+          };
+          SharePage.element('pickDirectory').onclick = () => this._pickDirectory();
+          SharePage.element('share').onclick = () => this._share();
+          SharePage.element('stop').onclick = () => this._session?.stop();
+        }
+      }
+
+      new SharePage().bind();
+    </script>
+  </body>
+</html>

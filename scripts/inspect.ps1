@@ -15,6 +15,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-param([Parameter(Mandatory)][string]$APE)
-apebind inspect $APE --command-file "$PSScriptRoot/../binding/ffl.commands.yaml" --output "$PSScriptRoot/../binding/ffl.discovered.apebind.yaml"
+param(
+  [Parameter(Mandatory)][string]$APE,
+  [string]$APEBind = 'apebind'
+)
+& $APEBind inspect $APE --command-file "$PSScriptRoot/../binding/ffl.commands.yaml" --output "$PSScriptRoot/../binding/ffl.discovered.apebind.yaml"
 exit $LASTEXITCODE

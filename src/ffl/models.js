@@ -15,8 +15,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { rm } from 'node:fs/promises';
-
 export const TransferMode = Object.freeze({
   UNKNOWN: 'unknown',
   WEBRTC_P2P: 'webrtc_p2p',
@@ -25,9 +23,9 @@ export const TransferMode = Object.freeze({
 });
 
 export class ShareSession {
-  constructor(session, cleanupPaths = [], eventChannel = null) {
+  constructor(session, eventChannel = null, releases = []) {
     this._session = session;
-    this._cleanupPaths = [...cleanupPaths];
+    this._releases = [...releases];
     this._eventChannel = eventChannel;
     this._cleanupPromise = null;
 
@@ -101,8 +99,10 @@ export class ShareSession {
     return this.events();
   }
 
-  attachCleanupPaths(paths) {
-    this._cleanupPaths.push(...paths);
+  // Registers a function that frees a resource the share owns (a temporary
+  // source, a mount) once FFL has exited.
+  attachRelease(release) {
+    this._releases.push(release);
     return this;
   }
 
@@ -116,12 +116,10 @@ export class ShareSession {
   }
 
   async _cleanupResources() {
-    const paths = this._cleanupPaths;
-    this._cleanupPaths = [];
+    const releases = this._releases;
+    this._releases = [];
 
-    await Promise.all(
-      paths.map((path) => rm(path, { recursive: true, force: true })),
-    );
+    await Promise.all(releases.map((release) => release()));
 
     if (this._eventChannel !== null) {
       await this._eventChannel.close();

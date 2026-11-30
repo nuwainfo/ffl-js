@@ -31,6 +31,7 @@ export const keygen = defaultClient.keygen.bind(defaultClient);
 export const raw = defaultClient.raw.bind(defaultClient);
 
 export { FFLClient } from './client.js';
+export { FFLClientBase } from './base.js';
 export { FFLOutputError } from './errors.js';
 export {
   DownloadResult,
@@ -39,7 +40,7 @@ export {
   ShareSession,
   TransferMode,
 } from './models.js';
-export { FFLHookEvent } from './events.js';
+export { FFLEventHub, FFLHookEvent } from './events.js';
 export {
   APEProcessError,
   APEProcessResult,

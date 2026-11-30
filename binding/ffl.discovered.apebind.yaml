@@ -48,6 +48,16 @@ commands:
     help: 'Set logging level (DEBUG, INFO, WARNING, ERROR) or path to logging config
       JSON file (default: WARNING)'
   - flags:
+    - --log-file
+    api_name: log_file
+    value_type: path
+    required: false
+    multiple: false
+    value_optional: false
+    choices: []
+    help: 'Write logs to this file (appended, created if missing) instead of the terminal.
+      Combine with --log-level to choose the level (default: WARNING)'
+  - flags:
     - --proxy
     api_name: proxy
     value_type: string
@@ -57,8 +67,8 @@ commands:
     choices: []
     help: 'Proxy server for all outbound connections. Formats: [user:pass@]host:port
       (defaults to SOCKS5), socks5[h]://[user:pass@]host:port, http[s]://[user:pass@]host:port.
-      SOCKS5 proxies work for both tunnel and HTTP requests. HTTP proxies only work
-      for HTTP requests (not tunnel)'
+      Both SOCKS5 and HTTP (CONNECT) proxies carry tunnel and HTTP requests. Defaults
+      to the HTTPS_PROXY/ALL_PROXY environment variables'
   - flags:
     - --hook
     api_name: hook
@@ -100,6 +110,25 @@ commands:
     choices: []
     help: Comma-separated patterns to exclude files/folders by name (e.g. '*.log,.svn,__pycache__').
       Prefix with 're:' for regex (e.g. 're:\.tmp$'). Applies at any depth.
+  - flags:
+    - --watch
+    api_name: watch
+    value_type: boolean
+    required: false
+    multiple: false
+    value_optional: false
+    choices: []
+    help: Watch a folder for new direct child folders and publish each as an immutable
+      delivery
+  - flags:
+    - --watch-settle
+    api_name: watch_settle
+    value_type: string
+    required: false
+    multiple: false
+    value_optional: false
+    choices: []
+    help: 'Seconds a new delivery folder must remain unchanged (default: 5)'
   - flags:
     - --json
     api_name: json
@@ -377,8 +406,15 @@ commands:
     multiple: false
     value_optional: false
     choices:
+    - cloudflare
+    - cloudflare-goodsfind
     - default
-    help: 'Set preferred tunnel for future runs. Available: default'
+    - default:tcp
+    - default:web
+    - default:loopback
+    - default:lan
+    help: 'Set preferred tunnel for future runs. Available: cloudflare, cloudflare-goodsfind,
+      default, default:tcp, default:web, default:loopback, default:lan'
 - path:
   - download
   summary: ''
@@ -419,6 +455,16 @@ commands:
     help: 'Set logging level (DEBUG, INFO, WARNING, ERROR) or path to logging config
       JSON file (default: WARNING)'
   - flags:
+    - --log-file
+    api_name: log_file
+    value_type: path
+    required: false
+    multiple: false
+    value_optional: false
+    choices: []
+    help: 'Write logs to this file (appended, created if missing) instead of the terminal.
+      Combine with --log-level to choose the level (default: WARNING)'
+  - flags:
     - --proxy
     api_name: proxy
     value_type: string
@@ -428,8 +474,8 @@ commands:
     choices: []
     help: 'Proxy server for all outbound connections. Formats: [user:pass@]host:port
       (defaults to SOCKS5), socks5[h]://[user:pass@]host:port, http[s]://[user:pass@]host:port.
-      SOCKS5 proxies work for both tunnel and HTTP requests. HTTP proxies only work
-      for HTTP requests (not tunnel)'
+      Both SOCKS5 and HTTP (CONNECT) proxies carry tunnel and HTTP requests. Defaults
+      to the HTTPS_PROXY/ALL_PROXY environment variables'
   - flags:
     - --hook
     api_name: hook
@@ -470,6 +516,16 @@ commands:
     choices: []
     help: Resume incomplete download (like curl -C), otherwise overwrite existing
       file
+  - flags:
+    - --follow
+    - --watch
+    api_name: follow
+    value_type: boolean
+    required: false
+    multiple: false
+    value_optional: false
+    choices: []
+    help: Keep watching a collection URL and download newly appended deliveries
   - flags:
     - --auth-user
     api_name: auth_user
@@ -563,6 +619,16 @@ commands:
     help: 'Set logging level (DEBUG, INFO, WARNING, ERROR) or path to logging config
       JSON file (default: WARNING)'
   - flags:
+    - --log-file
+    api_name: log_file
+    value_type: path
+    required: false
+    multiple: false
+    value_optional: false
+    choices: []
+    help: 'Write logs to this file (appended, created if missing) instead of the terminal.
+      Combine with --log-level to choose the level (default: WARNING)'
+  - flags:
     - --proxy
     api_name: proxy
     value_type: string
@@ -572,8 +638,8 @@ commands:
     choices: []
     help: 'Proxy server for all outbound connections. Formats: [user:pass@]host:port
       (defaults to SOCKS5), socks5[h]://[user:pass@]host:port, http[s]://[user:pass@]host:port.
-      SOCKS5 proxies work for both tunnel and HTTP requests. HTTP proxies only work
-      for HTTP requests (not tunnel)'
+      Both SOCKS5 and HTTP (CONNECT) proxies carry tunnel and HTTP requests. Defaults
+      to the HTTPS_PROXY/ALL_PROXY environment variables'
   - flags:
     - --hook
     api_name: hook
@@ -682,6 +748,7 @@ operations:
     strip: true
   process:
     timeout_seconds: null
+  events: null
 - name: download
   command:
   - download
@@ -694,6 +761,7 @@ operations:
     strip: true
   process:
     timeout_seconds: null
+  events: null
 - name: keygen
   command:
   - keygen
@@ -706,5 +774,6 @@ operations:
     strip: true
   process:
     timeout_seconds: null
+  events: null
 runtime:
   env_unset: []

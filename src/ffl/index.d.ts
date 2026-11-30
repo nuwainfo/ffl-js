@@ -15,16 +15,23 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import type { Readable } from 'node:stream';
+
 import type {
   DownloadOptions,
   DownloadStreamOptions,
   KeygenOptions,
+  NodeDownloadSession,
   ShareContentOptions,
   ShareOptions,
 } from './client.js';
-import type { DownloadResult, DownloadSession, KeygenResult, ShareSession } from './models.js';
+import type {
+  DownloadResult,
+  DownloadSession as PlatformDownloadSession,
+  KeygenResult,
+  ShareSession as PlatformShareSession,
+} from './models.js';
 import type { APEProcessResult, ProcessSession, RawOptions } from './_runtime.js';
-import type { Readable } from 'node:stream';
 
 export { FFLClient } from './client.js';
 export type {
@@ -32,21 +39,26 @@ export type {
   DownloadStreamOptions,
   KeygenOptions,
   LowLevelBinding,
+  NodeDownloadSession,
   ShareContentOptions,
   ShareOptions,
 } from './client.js';
+export { FFLClientBase } from './base.js';
+export type { ShareBinding } from './base.js';
 
 export { FFLOutputError } from './errors.js';
 
-export {
-  DownloadResult,
-  DownloadSession,
-  FFLHookEvent,
-  KeygenResult,
-  ShareSession,
-  TransferMode,
-} from './models.js';
+export { FFLEventHub, FFLHookEvent } from './events.js';
+export type { FFLSemanticEventName } from './events.js';
+
+export { DownloadResult, KeygenResult, TransferMode } from './models.js';
 export type { TransferModeValue } from './models.js';
+
+// The session classes, with Node.js stream types.
+export declare const ShareSession: typeof PlatformShareSession;
+export type ShareSession = PlatformShareSession<Readable>;
+export declare const DownloadSession: typeof PlatformDownloadSession;
+export type DownloadSession = NodeDownloadSession;
 
 export {
   APEProcessError,
@@ -55,29 +67,31 @@ export {
   ProcessSession,
 } from './_runtime.js';
 
+export type NodeShareSession = ShareSession;
+
 export function version(): Promise<string>;
 export function share(
   paths: string | readonly string[],
   options?: ShareOptions,
-): Promise<ShareSession>;
+): Promise<NodeShareSession>;
 export function shareText(
   text: string,
   options?: ShareContentOptions,
-): Promise<ShareSession>;
+): Promise<NodeShareSession>;
 export function shareBytes(
   data: Uint8Array,
   options?: ShareContentOptions,
-): Promise<ShareSession>;
+): Promise<NodeShareSession>;
 export function shareStream(
   readable: Readable,
   options?: ShareContentOptions,
-): Promise<ShareSession>;
+): Promise<NodeShareSession>;
 export function download(url: string, options?: DownloadOptions): Promise<DownloadResult>;
-export function startDownload(url: string, options?: DownloadOptions): Promise<DownloadSession>;
+export function startDownload(url: string, options?: DownloadOptions): Promise<NodeDownloadSession>;
 export function downloadStream(
   url: string,
   options?: DownloadStreamOptions,
-): Promise<DownloadSession>;
+): Promise<NodeDownloadSession>;
 export function keygen(name?: string | null, options?: KeygenOptions): Promise<KeygenResult>;
 export function raw(
   arguments_: readonly unknown[],

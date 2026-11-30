@@ -19,15 +19,15 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { getEventListeners } from 'node:events';
-import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 
+import { NodeAPEHost } from '../../src/ffl/_host_node.js';
 import { APEProcessResult, ProcessSession } from '../../src/ffl/_runtime.js';
 import { FFLClient } from '../../src/ffl/client.js';
-import { FFLHookEventChannel } from '../../src/ffl/events.js';
+import { FFLHookEventChannel } from '../../src/ffl/node/hook_channels.js';
 import { TransferMode } from '../../src/ffl/models.js';
 
 class FakeProcessSession {
@@ -78,6 +78,18 @@ class FakeProcessSession {
 }
 
 
+const NODE_HOST = new NodeAPEHost(process.execPath);
+
+function streamedNodeSession(script) {
+  return new ProcessSession(
+    NODE_HOST,
+    NODE_HOST.spawn(['-e', script]),
+    ['download'],
+    { captureStdout: false },
+  );
+}
+
+
 function fakeBinding(overrides = {}) {
   return {
     version: async () => 'FastFileLink version 4.1.0',
@@ -101,15 +113,23 @@ test('share maps semantic options to generated camelCase binding', async () => {
 
   const session = await new FFLClient(binding).share('file.txt', {
     timeoutSeconds: 1800,
-    hookUrl: 'http://127.0.0.1/events',
+    hookURL: 'http://127.0.0.1/events',
     upload: true,
     receipt: '',
     receiptConfirm: '',
     qr: true,
     resumeUpload: true,
+    recipientOTPAPIBase: 'https://otp.example.test',
+    logFile: 'share.log',
   });
 
   assert.equal(session.link, 'https://example.test/share');
+  assert.equal(
+    captured.recipientOtpApiBase,
+    'https://otp.example.test',
+    'recipientOTPAPIBase should reach the binding under its generated name',
+  );
+  assert.equal(captured.logFile, 'share.log', 'logFile should reach the binding unchanged');
   assert.equal(captured.paths, 'file.txt');
   assert.equal(captured.timeout, 1800);
   assert.match(captured.hook, /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -125,10 +145,10 @@ test('share maps semantic options to generated camelCase binding', async () => {
 
 
 test('share projects FFL hook payloads as replayable semantic events', async () => {
-  let hookUrl;
+  let hookURL;
   const binding = fakeBinding({
     share: async (parameters) => {
-      hookUrl = parameters.hook;
+      hookURL = parameters.hook;
       return new FakeProcessSession();
     },
   });
@@ -141,7 +161,7 @@ test('share projects FFL hook payloads as replayable semantic events', async () 
     data: { name: 'file.txt', fileSize: 5, link: 'https://example.test/share' },
   };
 
-  const response = await fetch(hookUrl, {
+  const response = await fetch(hookURL, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
@@ -171,27 +191,27 @@ test('share bounds hook history and never waits for webhook forwarding', async (
   const forwardServer = createServer(() => {});
   await new Promise((resolve) => forwardServer.listen(0, '127.0.0.1', resolve));
   const forwardAddress = forwardServer.address();
-  const forwardUrl = `http://127.0.0.1:${forwardAddress.port}/events`;
+  const forwardURL = `http://127.0.0.1:${forwardAddress.port}/events`;
 
-  let hookUrl;
+  let hookURL;
   const binding = fakeBinding({
     share: async (parameters) => {
-      hookUrl = parameters.hook;
+      hookURL = parameters.hook;
       return new FakeProcessSession();
     },
   });
 
   const session = await new FFLClient(binding).share('file.txt', {
-    hookUrl: forwardUrl,
+    hookURL: forwardURL,
     eventHistoryLimit: 1,
   });
 
   try {
-    const first = await fetch(hookUrl, {
+    const first = await fetch(hookURL, {
       method: 'POST',
       body: JSON.stringify({ event: 'first' }),
     });
-    const second = await fetch(hookUrl, {
+    const second = await fetch(hookURL, {
       method: 'POST',
       body: JSON.stringify({ event: 'second' }),
     });
@@ -245,10 +265,10 @@ test('hook responses do not wait for local event listeners', async () => {
 
 
 test('hook event iterators preserve live events after history eviction', async () => {
-  let hookUrl;
+  let hookURL;
   const binding = fakeBinding({
     share: async (parameters) => {
-      hookUrl = parameters.hook;
+      hookURL = parameters.hook;
       return new FakeProcessSession();
     },
   });
@@ -257,7 +277,7 @@ test('hook event iterators preserve live events after history eviction', async (
     eventHistoryLimit: 2,
   });
 
-  const publish = async (name) => fetch(hookUrl, {
+  const publish = async (name) => fetch(hookURL, {
     method: 'POST',
     body: JSON.stringify({ event: name }),
   });
@@ -287,13 +307,13 @@ test('share can defer hook event handling to the caller', async () => {
     },
   });
 
-  const hookUrl = 'http://127.0.0.1:9000/events';
+  const hookURL = 'http://127.0.0.1:9000/events';
   const session = await new FFLClient(binding).share('file.txt', {
-    hookUrl,
+    hookURL,
     captureHookEvents: false,
   });
 
-  assert.equal(captured.hook, hookUrl);
+  assert.equal(captured.hook, hookURL);
   assert.deepEqual(session.eventHistory, []);
 
   await session.close();
@@ -301,11 +321,11 @@ test('share can defer hook event handling to the caller', async () => {
 
 
 test('share releases hook resources when the FFL process exits naturally', async () => {
-  let hookUrl;
+  let hookURL;
   const processSession = new FakeProcessSession();
   const binding = fakeBinding({
     share: async (parameters) => {
-      hookUrl = parameters.hook;
+      hookURL = parameters.hook;
       return processSession;
     },
   });
@@ -314,7 +334,7 @@ test('share releases hook resources when the FFL process exits naturally', async
   await processSession.wait();
   await new Promise((resolve) => setImmediate(resolve));
 
-  await assert.rejects(fetch(hookUrl));
+  await assert.rejects(fetch(hookURL));
 });
 
 
@@ -531,16 +551,8 @@ test('startDownload rejects an already-aborted signal before spawning FFL', asyn
 
 test('downloadStream preserves bytes without retaining its stdout in the result', async () => {
   let captured;
-  const child = spawn(process.execPath, [
-    '-e',
-    "process.stdout.write(Buffer.alloc(1024 * 1024, 255))",
-  ], { stdio: ['ignore', 'pipe', 'pipe'] });
-  const processSession = new ProcessSession(
-    child,
-    ['download'],
-    null,
-    null,
-    { captureStdout: false },
+  const processSession = streamedNodeSession(
+    'process.stdout.write(Buffer.alloc(1024 * 1024, 255))',
   );
 
   const binding = fakeBinding({
@@ -566,16 +578,8 @@ test('downloadStream preserves bytes without retaining its stdout in the result'
 
 
 test('downloadStream requires stdout consumption before waiting', async () => {
-  const child = spawn(process.execPath, [
-    '-e',
-    "process.stdout.write(Buffer.alloc(2 * 1024 * 1024, 255))",
-  ], { stdio: ['ignore', 'pipe', 'pipe'] });
-  const processSession = new ProcessSession(
-    child,
-    ['download'],
-    null,
-    null,
-    { captureStdout: false },
+  const processSession = streamedNodeSession(
+    'process.stdout.write(Buffer.alloc(2 * 1024 * 1024, 255))',
   );
 
   try {
@@ -595,10 +599,11 @@ test('persistent stdin handles an early child exit without EPIPE', async () => {
       yield Buffer.alloc(64 * 1024);
     }
   })());
-  const child = spawn(process.execPath, [
-    '-e', 'process.stdin.destroy(); setTimeout(() => process.exit(0), 10);',
-  ], { stdio: ['pipe', 'pipe', 'pipe'] });
-  const session = new ProcessSession(child, ['input']);
+  const child = NODE_HOST.spawn(
+    ['-e', 'process.stdin.destroy(); setTimeout(() => process.exit(0), 10);'],
+    { input: true },
+  );
+  const session = new ProcessSession(NODE_HOST, child, ['input']);
   session._attachInput(source);
 
   await session.wait();

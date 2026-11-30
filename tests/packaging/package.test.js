@@ -84,6 +84,29 @@ test('npm pack installs into a clean project and runs bundled ffl.com', async ()
 
   assert.match(commandLine.stdout, /FastFileLink/);
 
+  // The browser entry resolves from the installed package, and its default
+  // ffl.com is the installed binary with the recorded SHA-256.
+  await writeFile(
+    join(consumerDirectory, 'browser.mjs'),
+    [
+      "import { createHash } from 'node:crypto';",
+      "import { readFile } from 'node:fs/promises';",
+      "import { BrowserAssets, createFFL } from '@nuwainfo/ffl-js/browser';",
+      'const { url, sha256 } = BrowserAssets.DEFAULTS.ffl;',
+      "const digest = createHash('sha256').update(await readFile(new URL(url))).digest('hex');",
+      'console.log(JSON.stringify({ createFFL: typeof createFFL, matches: digest === sha256 }));',
+      '',
+    ].join('\n'),
+  );
+
+  const browserEntry = await execFileAsync('node', ['browser.mjs'], { cwd: consumerDirectory });
+
+  assert.deepEqual(
+    JSON.parse(browserEntry.stdout),
+    { createFFL: 'function', matches: true },
+    'The installed browser entry should load and point at the installed ffl.com',
+  );
+
   const installedPackage = JSON.parse(
     await readFile(join(consumerDirectory, 'node_modules', '@nuwainfo', 'ffl-js', 'package.json')),
   );

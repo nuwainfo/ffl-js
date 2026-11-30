@@ -7,5 +7,5 @@
     "target": "ES2022",
     "types": ["node"]
   },
-  "include": ["tests/types/consumer.ts"]
+  "include": ["tests/types/consumer.ts", "tests/types/browser.ts"]
 }

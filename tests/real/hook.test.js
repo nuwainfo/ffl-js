@@ -53,7 +53,7 @@ test('share sends events to a hook URL', async () => {
       const { port } = server.address();
       const session = await ffl.share(source, {
         name: 'hook-received.txt',
-        hookUrl: `http://127.0.0.1:${port}/events`,
+        hookURL: `http://127.0.0.1:${port}/events`,
         maxDownloads: 1,
         timeoutSeconds: 90,
       });

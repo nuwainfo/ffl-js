@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ffl-js browser share test</title>
+  </head>
+  <body>
+    <script type="module">
+      import { createFFL } from '/src/ffl/browser/index.js';
+      import { RemoteSource } from '/examples/browser/remote_source.js';
+
+      // What a page using the SDK does, driven by tests/browser/harness.js.
+      class ShareProbe {
+        static SHARE_OPTIONS = { e2ee: true, maxDownloads: 1, timeoutSeconds: 600 };
+
+        constructor() {
+          this.log = [];
+          this.events = [];
+          this.transports = [];
+          this.client = null;
+          this.session = null;
+        }
+
+        async _boot() {
+          this.client = await createFFL({ onLog: (message) => this.log.push(message) });
+          this.client.onTransport((route) => this.transports.push(route.transport));
+        }
+
+        _track(session) {
+          this.session = session;
+          session.on('ready', (event) => this.events.push(event.name));
+          session.on('completed', (event) => this.events.push(event.name));
+        }
+
+        async shareText(text, name, { forceRelay = false } = {}) {
+          await this._boot();
+          this._track(await this.client.shareText(text, {
+            ...ShareProbe.SHARE_OPTIONS,
+            name,
+            forceRelay,
+          }));
+
+          return { link: this.session.link };
+        }
+
+        // Streams a URL the way examples/browser/streaming.html does.
+        async shareRemote(address) {
+          await this._boot();
+
+          const source = await RemoteSource.open(address);
+          this._track(await this.client.shareStream(source.stream, {
+            ...ShareProbe.SHARE_OPTIONS,
+            name: source.name,
+          }));
+
+          return { link: this.session.link, name: source.name, segmentCount: source.segmentCount };
+        }
+
+        async finish() {
+          try {
+            const returnCode = await this.session.wait(300);
+            return { returnCode, events: this.events, transports: this.transports };
+          } finally {
+            await this.client.close();
+          }
+        }
+      }
+
+      window.shareProbe = new ShareProbe();
+    </script>
+  </body>
+</html>

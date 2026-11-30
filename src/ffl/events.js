@@ -15,13 +15,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { createServer } from 'node:http';
-
 // FFL posts one integrated /transfer/* event for every HTTP, WebRTC, and
 // direct P2P transfer. Semantic listeners bind to those names, plus
 // /share/available. Transport-specific events stay on the raw channel, so one
 // transfer notifies each semantic listener once.
-const HOOK_OK_BODY = '{}';
 const SEMANTIC_EVENT_NAMES = new Map([
   ['/share/available', 'ready'],
   ['/transfer/create', 'started'],
@@ -55,19 +52,18 @@ export class FFLHookEvent {
   }
 }
 
-export class FFLHookEventChannel {
-  static async create(forwardUrl = null, eventHistoryLimit = 1000) {
-    const channel = new FFLHookEventChannel(forwardUrl, eventHistoryLimit);
-    await channel._listen();
-    return channel;
-  }
-
-  constructor(forwardUrl, eventHistoryLimit) {
+// Keeps FFL hook events, replays them to late listeners and iterators, and
+// forwards each payload to an optional caller webhook. Subclasses own how the
+// payloads arrive from FFL and expose the `--hook` value as `hookTarget`.
+// `log(message)` receives diagnostics that must not fail the transfer.
+export class FFLEventHub {
+  constructor(forwardURL, eventHistoryLimit, log) {
     if (!Number.isSafeInteger(eventHistoryLimit) || eventHistoryLimit < 1) {
       throw new TypeError('eventHistoryLimit must be a positive integer');
     }
 
-    this._forwardUrl = forwardUrl;
+    this._forwardURL = forwardURL;
+    this._log = log;
     this._eventHistoryLimit = eventHistoryLimit;
     this._history = [];
     this._listeners = new Map();
@@ -75,18 +71,10 @@ export class FFLHookEventChannel {
     this._iterators = new Set();
     this._closed = false;
     this._error = null;
-    this._server = createServer((request, response) => {
-      this._handle(request, response);
-    });
   }
 
-  get url() {
-    const address = this._server.address();
-    if (address === null || typeof address === 'string') {
-      throw new Error('FFL hook server is not listening');
-    }
-
-    return `http://127.0.0.1:${address.port}`;
+  get hookTarget() {
+    throw new Error(`${this.constructor.name} must define hookTarget`);
   }
 
   get history() {
@@ -171,69 +159,20 @@ export class FFLHookEventChannel {
 
     this._closed = true;
     this._notify();
-
-    await new Promise((resolve, reject) => {
-      this._server.close((error) => error === undefined ? resolve() : reject(error));
-    });
   }
 
-  _listen() {
-    return new Promise((resolve, reject) => {
-      this._server.once('error', reject);
-      this._server.listen(0, '127.0.0.1', () => {
-        this._server.off('error', reject);
-        this._server.unref();
-        resolve();
-      });
-    });
+  // Records one JSON payload and returns the listener calls it triggers, so a
+  // receiver can answer FFL before running caller code.
+  _accept(body) {
+    const event = new FFLHookEvent(JSON.parse(body));
+    return this._publish(event);
   }
 
-  async _handle(request, response) {
-    try {
-      const chunks = [];
-      for await (const chunk of request) {
-        chunks.push(chunk);
-      }
-
-      const body = Buffer.concat(chunks).toString('utf8');
-      const event = new FFLHookEvent(JSON.parse(body));
-      const listenerCalls = this._publish(event, { deferListeners: true });
-
-      response.writeHead(200, {
-        'content-type': 'application/json',
-        'content-length': Buffer.byteLength(HOOK_OK_BODY),
-      });
-      response.end(HOOK_OK_BODY);
-
-      this._dispatchListeners(listenerCalls);
-      this._forward(request.method, body);
-      return;
-    } catch (error) {
-      this._error ??= error;
-      response.writeHead(500);
-    }
-
-    response.end();
+  _recordError(error) {
+    this._error ??= error;
   }
 
-  async _forward(method, body) {
-    if (this._forwardUrl === null) {
-      return;
-    }
-
-    try {
-      await fetch(this._forwardUrl, {
-        method,
-        headers: { 'content-type': 'application/json' },
-        body,
-        signal: AbortSignal.timeout(3000),
-      });
-    } catch {
-      // A third-party endpoint must not make the local FFL transfer fail.
-    }
-  }
-
-  _publish(event, { deferListeners = false } = {}) {
+  _publish(event) {
     this._history.push({ event });
     if (this._history.length > this._eventHistoryLimit) {
       this._history.shift();
@@ -256,15 +195,7 @@ export class FFLHookEventChannel {
       iterator.notify?.();
     }
 
-    if (deferListeners) {
-      return listenerCalls;
-    }
-
-    for (const [listener, listenerEvent] of listenerCalls) {
-      this._callListener(listener, listenerEvent);
-    }
-
-    return [];
+    return listenerCalls;
   }
 
   _dispatchListeners(listenerCalls) {
@@ -272,18 +203,36 @@ export class FFLHookEventChannel {
       return;
     }
 
-    setImmediate(() => {
+    setTimeout(() => {
       for (const [listener, event] of listenerCalls) {
         this._callListener(listener, event);
       }
-    });
+    }, 0);
+  }
+
+  async _forward(body) {
+    if (this._forwardURL === null) {
+      return;
+    }
+
+    try {
+      await fetch(this._forwardURL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(3000),
+      });
+    } catch (error) {
+      // A third-party endpoint must not make the local FFL transfer fail.
+      this._log(`Forwarding an FFL hook event to ${this._forwardURL} failed: ${error.message}`);
+    }
   }
 
   _callListener(listener, event) {
     try {
       listener(event);
     } catch (error) {
-      this._error ??= error;
+      this._recordError(error);
     }
   }
 
