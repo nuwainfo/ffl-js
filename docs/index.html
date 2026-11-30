@@ -1,0 +1,225 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Try the published FastFileLink JavaScript SDK in your browser. Share files, folders and streams with WebRTC and HTTP fallback.">
+<meta name="color-scheme" content="light dark">
+<title>FFL.js · Browser Playground</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light;--bg:#f5f7fb;--paper:#fff;--ink:#13233b;--muted:#53647c;--line:#dce3ee;--accent:#075eeb;--accent2:#0852c4;--soft:#eef4ff;--good:#087b63;--warn:#985200;--code:#101d30;--shadow:0 12px 36px #152e5510}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #68a0ff;outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:19px 0}.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:750;letter-spacing:-.03em}.mark{display:grid;place-items:center;width:34px;height:34px;background:#075eeb;border-radius:9px;color:white;font-weight:900;font-size:20px}.navlinks{display:flex;gap:20px;align-items:center;font-size:13px;font-weight:600}.hero{padding:39px 0 33px;max-width:800px}.eyebrow{color:var(--accent);font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(36px,6vw,61px);line-height:1.06;letter-spacing:-.055em;margin:12px 0 15px;font-weight:790}.hero p{font-size:18px;color:var(--muted);max-width:680px;margin:0}.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.pill{border:1px solid var(--line);background:var(--paper);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:650;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:22px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden}.pad{padding:24px}.label{font-size:12px;text-transform:uppercase;letter-spacing:.10em;font-weight:750;color:var(--muted)}h2{font-size:21px;line-height:1.2;letter-spacing:-.03em;margin:5px 0 9px}p{margin:8px 0}.muted{color:var(--muted);font-size:13px}.tabs{display:flex;gap:5px;padding:5px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin:19px 0 17px}.tab{flex:1;padding:10px 7px;background:transparent;border:0;border-radius:7px;color:var(--muted);font-weight:650;line-height:1.2;font-size:13px}.tab[aria-pressed=true]{background:var(--paper);color:var(--accent);box-shadow:0 1px 5px #152e5514}.drop{border:1.5px dashed #a1b9dc;background:var(--soft);border-radius:12px;padding:22px 13px;text-align:center;min-height:145px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.drop.over{border-color:var(--accent);background:#dceaff}.drop strong{font-size:15px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:8px;padding:9px 13px;background:var(--paper);color:var(--ink);font-weight:650;font-size:13px}.btn:hover:not(:disabled){border-color:var(--accent)}.primary{background:var(--accent);color:white;border-color:var(--accent);font-size:15px;padding:12px 19px}.primary:hover:not(:disabled){background:var(--accent2)}.textinput{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--paper);min-width:0;font-size:14px}.field{display:block;font-weight:650;font-size:13px;margin:0 0 6px}.settings{margin:18px 0 14px;border-top:1px solid var(--line);padding-top:14px;display:flex;gap:15px;flex-wrap:wrap;font-size:13px;font-weight:600}.settings label{display:flex;align-items:center;gap:7px}.settings input{accent-color:var(--accent);width:16px;height:16px}.advanced{margin:12px 0 15px;font-size:13px;color:var(--muted)}summary{cursor:pointer;font-weight:650}.advanced .textinput{margin-top:9px}.action{display:flex;gap:9px}.action .primary{flex:1}.statusbox{border-top:1px solid var(--line);background:var(--bg);padding:18px 24px}.statusline{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}.dot{width:9px;height:9px;border-radius:50%;background:#8798ac;flex:none}.dot.active{background:var(--accent);box-shadow:0 0 0 4px #075eeb20}.dot.good{background:var(--good)}.dot.error{background:#ca463e}.message{overflow-wrap:anywhere}.linkrow{display:flex;gap:7px;margin-top:10px}.linkrow input{flex:1;min-width:0}.route{font-weight:650;color:var(--good);font-size:13px;margin-top:8px}.progress{margin-top:12px}.progress progress{width:100%;height:9px;accent-color:var(--accent)}.warning{border:1px solid #e9d4a8;background:#fff9eb;color:#785000;padding:12px 15px;border-radius:10px;font-size:13px;margin:0 0 18px;overflow-wrap:anywhere}.warning[hidden],[hidden]{display:none!important}.codehead{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--code);color:#aebfd6;border-bottom:1px solid #ffffff19;padding:10px 14px;font-size:12px}.codehead button{background:#ffffff10;border:1px solid #ffffff25;border-radius:6px;color:#e8f0ff;padding:4px 9px;font-size:12px}.codeblock{background:var(--code);color:#dfebff;border-radius:10px;overflow:hidden;margin-top:12px}.codeblock pre{margin:0;padding:15px 15px 19px;font:12.5px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;white-space:pre;tab-size:2}.smallcode{font:12px ui-monospace,monospace;overflow-wrap:anywhere}.notes{margin:19px 0 0;display:grid;gap:11px}.note{border-top:1px solid var(--line);padding-top:11px;color:var(--muted);font-size:13px}.note strong{color:var(--ink)}.footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:28px 0 40px;font-size:12px;color:var(--muted)}.selection{overflow-wrap:anywhere;font-size:13px;color:var(--muted)}.sample{border:0;background:none;color:var(--accent);font-weight:650;padding:7px 0;font-size:13px;text-align:left}.sample:hover{text-decoration:underline}.hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.hero{padding-top:25px}.wrap{padding:0 16px}.navlinks{gap:12px}.pad{padding:19px}.statusbox{padding:17px 19px}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101827;--paper:#182234;--ink:#eef4ff;--muted:#aab9ce;--line:#2d405b;--accent:#7eafff;--accent2:#3376df;--soft:#1c304d;--good:#70d8b9;--warn:#ffcb7b;--code:#0d1522;--shadow:0 12px 36px #0002}.primary{background:#1762d8;border-color:#1762d8}.warning{background:#392b19;color:#ffdc9d;border-color:#73562d}.drop.over{background:#263e64}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="nav">
+  <a class="brand" href="./"><span class="mark" aria-hidden="true">↗</span> FFL.js <span class="muted">/ Playground</span></a>
+  <nav class="navlinks"><a href="https://github.com/nuwainfo/ffl-js">GitHub</a><a href="https://www.npmjs.com/package/@nuwainfo/ffl-js">npm</a></nav>
+</header>
+<section class="hero">
+  <div class="eyebrow">FastFileLink · Browser SDK</div>
+  <h1>Share directly from your browser.</h1>
+  <p>Turn files, folders, or streams into a shareable HTTPS link. The same FFL engine runs inside your browser — no native installation required.</p>
+  <div class="pills"><span class="pill">Published SDK v0.2.0</span><span class="pill">WebRTC + relay fallback</span><span class="pill">E2EE available</span></div>
+</section>
+<div id="problem" class="warning" role="alert" hidden></div>
+<main class="grid">
+  <section class="panel" aria-labelledby="try-title">
+    <div class="pad">
+      <div class="label">01 / Try it live</div><h2 id="try-title">Create a share</h2>
+      <p class="muted">Pick data you want to share, then send the link to a recipient. Keep this tab open during the transfer.</p>
+      <div class="tabs" role="group" aria-label="Share source">
+        <button class="tab" id="localTab" aria-pressed="true">Files &amp; folders</button>
+        <button class="tab" id="remoteTab" aria-pressed="false">URL / stream</button>
+      </div>
+      <div id="localPane">
+        <div id="drop" class="drop">
+          <strong>Drop files here</strong>
+          <span class="muted">or select a file, multiple files, or a folder</span>
+          <div class="row">
+            <button id="pickFiles" class="btn">Choose files</button>
+            <button id="pickFolder" class="btn">Choose folder</button>
+          </div>
+          <input id="files" type="file" multiple hidden><input id="folder" type="file" webkitdirectory multiple hidden>
+        </div>
+        <p id="selection" class="selection" aria-live="polite">No files selected.</p>
+      </div>
+      <div id="remotePane" hidden>
+        <label class="field" for="address">File or playlist URL</label>
+        <input class="textinput" id="address" type="url" placeholder="https://example.com/video.m3u8">
+        <div class="row">
+          <button id="sampleSmall" class="sample">Use sample M3U (tiny text test)</button>
+          <button id="sampleVideo" class="sample">Use Big Buck Bunny HLS</button>
+        </div>
+        <p class="hint">Direct files, M3U and finished HLS playlists are supported. Remote sources must allow CORS; live, encrypted and byte-range playlists are not supported.</p>
+      </div>
+      <div class="settings">
+        <label><input id="e2ee" type="checkbox" checked> End-to-end encryption</label>
+        <label><input id="relay" type="checkbox"> Force HTTP relay</label>
+      </div>
+      <details id="advanced" class="advanced">
+        <summary>Network settings · Wisp endpoint</summary>
+        <label class="field" for="wisp" style="margin-top:10px">Trusted Wisp WebSocket URL</label>
+        <input class="textinput" id="wisp" type="url" placeholder="wss://your-wisp.example/">
+        <p class="hint">The guest uses Wisp for signaling and relay connectivity. The unkernel development endpoint only accepts its own site and localhost. Use a trusted Wisp v1 endpoint that permits this page's Origin.</p>
+      </details>
+      <div class="action"><button id="share" class="btn primary" disabled>Create share link</button><button id="stop" class="btn" disabled>Stop</button></div>
+      <p class="hint">The first share loads the FFL runtime (tens of MB); subsequent shares reuse the running guest while the network setting stays the same.</p>
+    </div>
+    <div class="statusbox">
+      <div class="statusline"><span id="dot" class="dot"></span><span id="status" role="status">Ready when you are</span></div>
+      <div id="progressBox" class="progress" hidden><progress id="progress"></progress><p id="progressText" class="muted"></p></div>
+      <p id="sourceProgress" class="muted"></p>
+      <p id="transport" class="route"></p>
+      <div id="linkBox" hidden>
+        <label for="link" class="field" style="margin-top:13px">Your share link</label>
+        <div class="linkrow"><input id="link" class="textinput" readonly><button id="copyLink" class="btn">Copy</button></div>
+        <p class="hint">Anyone with the link can access the share while it is active. Share only data you are authorized to send.</p>
+      </div>
+      <p id="detail" class="muted message" aria-live="polite"></p>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="sdk-title">
+    <div class="pad">
+      <div class="label">02 / Build with it</div><h2 id="sdk-title">A few lines of JavaScript.</h2>
+      <p class="muted">This playground imports the published npm package, not the repository's SDK source. Use the same API in your own application.</p>
+      <div class="codeblock">
+        <div class="codehead"><span>Install · npm</span><button id="copyInstall">Copy</button></div>
+        <pre id="installCode">npm install @nuwainfo/ffl-js@0.2.0</pre>
+      </div>
+      <div class="tabs" role="group" aria-label="Code examples">
+        <button class="tab" id="codeFile" aria-pressed="true">File</button>
+        <button class="tab" id="codeFolder" aria-pressed="false">Folder</button>
+        <button class="tab" id="codeStream" aria-pressed="false">Stream</button>
+      </div>
+      <div class="codeblock">
+        <div class="codehead"><span id="codeLabel">JavaScript · File sharing</span><button id="copyCode">Copy</button></div>
+        <pre><code id="code"></code></pre>
+      </div>
+      <details class="advanced"><summary>No bundler? Import from the CDN</summary>
+        <div class="codeblock"><div class="codehead"><span>ES module · Browser</span><button id="copyCDN">Copy</button></div><pre><code id="cdnCode"></code></pre></div>
+      </details>
+      <div class="notes">
+        <div class="note"><strong>Permissions.</strong> Your application supplies a File, Blob, folder handle, or ReadableStream. The SDK never opens a file picker itself.</div>
+        <div class="note"><strong>Deployment.</strong> Use HTTPS (or localhost), a JSPI-capable browser, cross-origin isolation, and your own Wisp server. Serve the bundled ffl.com asset with the SDK. Set COOP: same-origin and COEP: require-corp on your host.</div>
+        <div class="note"><strong>Playlists.</strong> <a href="./remote_source.js">RemoteSource</a> is an example helper, not part of the published SDK. It converts supported playlists to a ReadableStream.</div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="footer"><span>FastFileLink · Apache-2.0 SDK · Browser sender demo</span><span><a href="https://github.com/nuwainfo/ffl-js#browser">Browser API docs</a> · <a href="https://github.com/nuwainfo/ffl">FFL Core</a></span></footer>
+</div>
+<script type="module">
+import { PUBLIC_WISP } from './config.js';
+import { RemoteSource } from './remote_source.js';
+const CDN = 'https://cdn.jsdelivr.net/npm/@nuwainfo/ffl-js@0.2.0/src/ffl/browser/index.js';
+const DEV_WISP = 'wss://wisp.unkernel.dev:6680/';
+const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const $ = id => document.getElementById(id);
+const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','transport','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
+let mode='local', source=null, client=null, clientWisp=null, run=null, supported=false;
+el.wisp.value=new URLSearchParams(location.search).get('wisp') || PUBLIC_WISP || (local?DEV_WISP:'');
+if(!el.wisp.value) el.advanced.open=true;
+function status(text, state='idle', detail=''){el.status.textContent=text;el.dot.className='dot '+state;el.detail.textContent=detail;}
+function warning(text){el.problem.textContent=text;el.problem.hidden=!text;}
+function bytes(n){if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KiB';if(n<1073741824)return (n/1048576).toFixed(1)+' MiB';return (n/1073741824).toFixed(2)+' GiB';}
+function wispURL(){const raw=el.wisp.value.trim();if(!raw)throw new Error('Set a trusted Wisp endpoint in Network settings.');const url=new URL(raw);if(url.protocol!=='wss:' && !(local&&url.protocol==='ws:'))throw new Error('Use wss:// for the Wisp endpoint.');if(url.username||url.password||url.hash)throw new Error('Do not put credentials or fragments in a Wisp URL.');return url.href;}
+function update(){
+  let networkOK=false;try{wispURL();networkOK=true;}catch{}
+  el.share.disabled=!supported||!!run||!networkOK||(mode==='local'?!source:!el.address.value.trim());
+  el.stop.disabled=!run||!!run.stopped;
+  for(const control of [el.localTab,el.remoteTab,el.pickFiles,el.pickFolder,el.address,el.sampleSmall,el.sampleVideo,el.e2ee,el.relay,el.wisp])control.disabled=!!run;
+  if(!run&&supported&&!networkOK)status('Network configuration required','idle','Enter a trusted Wisp endpoint to enable sharing.');
+}
+function select(value,label){if(run)return;source=value;el.selection.textContent=label;update();}
+function selectFiles(list){if(!list.length)return;select(Array.from(list),list.length===1?list[0].name:list.length+' files · '+bytes(Array.from(list).reduce((n,f)=>n+f.size,0)));}
+function modeTo(next){if(run)return;mode=next;el.localTab.setAttribute('aria-pressed',String(next==='local'));el.remoteTab.setAttribute('aria-pressed',String(next==='remote'));el.localPane.hidden=next!=='local';el.remotePane.hidden=next!=='remote';showCode(next==='local'?'file':'stream');update();}
+function setAddress(url){el.address.value=url;update();}
+el.localTab.onclick=()=>modeTo('local');el.remoteTab.onclick=()=>modeTo('remote');
+el.pickFiles.onclick=()=>el.files.click();
+el.files.onchange=()=>{selectFiles(el.files.files);el.files.value='';};
+el.pickFolder.onclick=async()=>{
+  if(typeof showDirectoryPicker!=='function'){el.folder.click();return;}
+  try{const handle=await showDirectoryPicker({mode:'read'});select(handle,handle.name+' · folder');}catch(e){if(e.name!=='AbortError'){status('Could not open folder','error',e.message);}}
+};
+el.folder.onchange=()=>{if(el.folder.files.length){const list=Array.from(el.folder.files);select(list,(list[0].webkitRelativePath.split('/')[0]||'Folder')+' · '+list.length+' files');}el.folder.value='';};
+el.drop.ondragover=e=>{e.preventDefault();if(!run)el.drop.classList.add('over');};el.drop.ondragleave=()=>el.drop.classList.remove('over');el.drop.ondrop=e=>{e.preventDefault();el.drop.classList.remove('over');if(!run)selectFiles(e.dataTransfer.files);};
+el.address.oninput=update;el.wisp.oninput=update;
+el.sampleSmall.onclick=()=>setAddress(new URL('./sample.m3u',location.href).href);
+el.sampleVideo.onclick=()=>setAddress('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8');
+const snippets={
+file:"// Run from a user action; the app owns file access.\nimport { createFFL } from '@nuwainfo/ffl-js/browser';\n\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();\nconst session = await ffl.share(file, { e2ee: true });\n\nconsole.log(session.link);\nsession.on('progress', ({ data }) => console.log(data));\nawait session.wait();\nawait ffl.close();",
+folder:"import { createFFL } from '@nuwainfo/ffl-js/browser';\n\n// Call the picker in a click handler, before booting.\nconst folder = await showDirectoryPicker({ mode: 'read' });\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst session = await ffl.share(folder, { e2ee: true });\n\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();",
+stream:"import { createFFL } from '@nuwainfo/ffl-js/browser';\n\nconst response = await fetch(FILE_URL); // CORS required\nif (!response.ok || !response.body) throw new Error('Fetch failed');\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst session = await ffl.shareStream(response.body, {\n  name: 'download.bin', e2ee: true\n});\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();"
+};
+// File picker must run before the long boot, while user activation is valid.
+snippets.file=snippets.file.replace("const ffl = await createFFL({ wisp: WISP_URL });\nconst [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();","const [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();\nconst ffl = await createFFL({ wisp: WISP_URL });");
+function showCode(which){for(const [key,id] of [['file','codeFile'],['folder','codeFolder'],['stream','codeStream']])el[id].setAttribute('aria-pressed',String(key===which));el.codeLabel.textContent='JavaScript · '+({file:'File sharing',folder:'Folder sharing',stream:'Streaming a URL'}[which]);el.code.textContent="// Set WISP_URL to your own Wisp v1 server.\n"+snippets[which];}
+el.codeFile.onclick=()=>showCode('file');el.codeFolder.onclick=()=>showCode('folder');el.codeStream.onclick=()=>showCode('stream');showCode('file');
+el.cdnCode.textContent="import { createFFL } from\n  '"+CDN+"';\n\nconst ffl = await createFFL({ wisp: WISP_URL });";
+async function copy(button,text){try{await navigator.clipboard.writeText(text);const prev=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=prev,1400);}catch{status('Could not copy','error','Select and copy the text manually.');}}
+el.copyInstall.onclick=()=>copy(el.copyInstall,el.installCode.textContent);
+el.copyCode.onclick=()=>copy(el.copyCode,el.code.textContent);
+el.copyCDN.onclick=()=>copy(el.copyCDN,el.cdnCode.textContent);
+el.copyLink.onclick=()=>copy(el.copyLink,el.link.value);
+function showProgress(data){const n=Number(data.bytesTransferred??0), total=Number(data.totalBytes??0);el.progressBox.hidden=false;if(total>0){el.progress.max=total;el.progress.value=Math.min(n,total);}else el.progress.removeAttribute('value');el.progressText.textContent=bytes(n)+(total>0?' / '+bytes(total):' sent')+(Number(data.speed)>0?' · '+bytes(Number(data.speed))+'/s':'');}
+async function ensureClient(wisp,job){if(client&&clientWisp!==wisp){await client.close();client=null;clientWisp=null;}if(!client){status('Loading the FFL runtime…','active','First load may take a moment.');const {createFFL}=await import(CDN);if(job.stopped)throw new DOMException('Stopped','AbortError');const fresh=await createFFL({wisp,signal:job.abort.signal});if(job.stopped){await fresh.close();throw new DOMException('Stopped','AbortError');}client=fresh;clientWisp=wisp;client.onTransport(({transport})=>{if(run&&!run.stopped)el.transport.textContent=transport;});}return client;}
+async function start(){
+  if(run||!supported)return;
+  let wisp;try{wisp=wispURL();}catch(e){status('Network configuration required','error',e.message);return;}
+  const job={abort:new AbortController(),session:null,stopped:false,failed:false};
+  run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
+  try{
+    const ffl=await ensureClient(wisp,job);if(job.stopped)return;
+    const opts={e2ee:el.e2ee.checked,forceRelay:el.relay.checked};
+    status('Creating the share…','active');
+    if(mode==='remote'){
+      const address=new URL(el.address.value,location.href);
+      if(!['https:','http:'].includes(address.protocol))throw new Error('Enter an HTTP(S) URL.');
+      const remote=await RemoteSource.open(address.href,{signal:job.abort.signal,onSegment:(i,n)=>{if(!job.stopped)el.sourceProgress.textContent='Fetching segment '+(i+1)+' / '+n;}});
+      let count=0,last=0;
+      const counted=remote.stream.pipeThrough(new TransformStream({transform(chunk,controller){count+=chunk.byteLength;if(performance.now()-last>200){last=performance.now();el.sourceProgress.textContent='Source read: '+bytes(count);}controller.enqueue(chunk);},flush(){el.sourceProgress.textContent='Source read: '+bytes(count);}}));
+      job.session=await ffl.shareStream(counted,{...opts,name:remote.name});
+    }else{job.session=await ffl.share(source,opts);}
+    if(job.stopped){await job.session.stop();return;}
+    const session=job.session;
+    session.on('started',()=>{if(!job.stopped)status('Recipient connected','active');});
+    session.on('progress',({data})=>{if(!job.stopped){status('Transferring…','active');showProgress(data);if(data.connectionType==='http')el.transport.textContent='HTTP';}});
+    session.on('completed',()=>{if(!job.stopped)status('Recipient completed the transfer','good');});
+    session.on('failed',({data})=>{job.failed=true;if(!job.stopped)status('Transfer reported an error','error',String(data?.message??data?.error??'See FFL status.'));});
+    el.link.value=session.link;el.linkBox.hidden=false;
+    if(opts.forceRelay)el.transport.textContent='HTTP relay requested';
+    status('Link ready · waiting for recipient','active');
+    await session.wait();
+    if(!job.stopped&&!job.failed)status('Share finished','good','The session has ended.');
+  }catch(e){if(!job.stopped)status('Could not complete share','error',e?.message??String(e));}
+  finally{if(job.stopped)status('Share stopped','idle');el.linkBox.hidden=true;el.link.value='';run=null;update();}
+}
+el.share.onclick=start;
+el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientWisp=null;await old.close();}}catch(e){el.detail.textContent=e.message;}};
+async function bootstrap(){
+  if(typeof WebAssembly.Suspending!=='function'){warning('This browser does not support JSPI. Open the playground in Chrome or Edge 137 or later.');return;}
+  if(!globalThis.isSecureContext){warning('Open this page over HTTPS or localhost.');return;}
+  if(!globalThis.crossOriginIsolated){
+    warning('Preparing cross-origin isolation for GitHub Pages. The page will reload once.');
+    try{
+      if(!('serviceWorker' in navigator))throw new Error('Service Worker is unavailable.');
+      if(sessionStorage.getItem('ffl-coi-reload')==='1')throw new Error('Isolation is still unavailable. Check browser settings or serve COOP/COEP headers directly.');
+      await navigator.serviceWorker.register('./coi-sw.js',{scope:'./'});
+      if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Service Worker did not take control. Reload the page.')),10000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timer);resolve();},{once:true});if(navigator.serviceWorker.controller){clearTimeout(timer);resolve();}});
+      sessionStorage.setItem('ffl-coi-reload','1');location.reload();
+    }catch(e){warning('Cross-origin isolation is required: '+e.message);}
+    return;
+  }
+  sessionStorage.removeItem('ffl-coi-reload');supported=true;warning('');update();
+}
+update();bootstrap().catch(e=>warning(e.message));
+</script>
+</body>
+</html>
