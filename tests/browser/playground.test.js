@@ -13,7 +13,9 @@ class PlaygroundPage {
   }
 
   async share(text) {
-    await this.page.waitFor('document.getElementById("preloadStatus")?.dataset.state === "ready"', 120000);
+    await this.page.waitFor('["ready", "failed"].includes(document.getElementById("preloadStatus")?.dataset.state)', 120000);
+    const preparation = await this.page.evaluate(`({ state: document.getElementById('preloadStatus').dataset.state, error: document.getElementById('errorReport').value })`);
+    assert.equal(preparation.state, 'ready', `Runtime should prepare without GitHub Raw: ${preparation.error}`);
     assert.equal(await this.page.evaluate('document.getElementById("selection").textContent'), 'No files selected.', 'Prepare the runtime before the user selects a file');
     await this.page.waitFor('crossOriginIsolated && typeof document.getElementById("files")?.onchange === "function"');
     await this.page.evaluate(`(() => {
@@ -33,7 +35,7 @@ class PlaygroundPage {
     const result = await this.page.evaluate(`({
       link: document.getElementById('link').value,
       relay: document.getElementById('relayInfo').textContent,
-      error: document.getElementById('detail').textContent + ' ' + document.getElementById('networkDetail').textContent,
+      error: document.getElementById('errorReport').value,
     })`);
     assert.match(result.link, /^https:\/\//, `Playground should create a link: ${result.error}`);
     assert.match(result.relay, /^Bore: /, 'The Playground should display the selected Bore in network settings');
@@ -76,7 +78,9 @@ test('a user opens the Playground, selects a file, shares and downloads it witho
   context.after(() => browser.close());
 
   const address = process.env.FFL_TEST_PLAYGROUND_URL ?? `${server.origin}/docs/`;
-  const page = await browser.openPage(address);
+  const page = await browser.openPage(address, async (page) => {
+    await page.blockRequests(['*raw.githubusercontent.com/*']);
+  });
   const playground = new PlaygroundPage(page);
   const text = `Playground automatic relay test ${Date.now()}`;
 
