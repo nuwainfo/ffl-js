@@ -137,6 +137,7 @@
 <script type="module">
 import { RuntimePreparation } from './runtime.js';
 import { ShareRecovery } from './share_recovery.js';
+import { ShareWakeLock } from './share_wake_lock.js';
 import { PUBLIC_CONFIGURATION, PUBLIC_SDK, PUBLIC_TUNNELS } from './config.js';
 import { RemoteSource } from './remote_source.js';
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -323,6 +324,8 @@ async function start(){
     onChange: (state) => showRecovery(job, state),
   });
   diagnostics.beginShare();
+  job.wakeLock = new ShareWakeLock((message) => diagnostics.log(message));
+  job.wakeLock.start();
   run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.networkDetail.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
   try{
     const ffl=await ensureClient(network,job);if(job.stopped)return;
@@ -388,6 +391,7 @@ async function start(){
     }
   }catch(e){if(!job.stopped)reportShareError('Could not complete share', e);}
   finally {
+    await job.wakeLock.close();
     job.unsubscribe?.();
     clientNeedsReset ||= job.recovery.needsReset;
     job.recovery.close();
@@ -408,7 +412,7 @@ async function start(){
   }
 }
 el.share.onclick=start;
-el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){reportShareError('Could not stop the share', e);}};
+el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;void job.wakeLock.close();job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){reportShareError('Could not stop the share', e);}};
 async function bootstrap(){
   diagnostics.stage('Checking browser compatibility');
   if (typeof WebAssembly === 'undefined' || typeof WebAssembly.Suspending !== 'function' || typeof WebAssembly.promising !== 'function') {
