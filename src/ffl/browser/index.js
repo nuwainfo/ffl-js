@@ -42,6 +42,14 @@ export class BrowserFFLClient extends FFLClientBase {
     return this._guest.relay;
   }
 
+  get connectionState() {
+    return this._guest.connectionState;
+  }
+
+  onConnectionState(listener) {
+    return this._guest.onConnectionState(listener);
+  }
+
   _createEventChannel(forwardURL, eventHistoryLimit) {
     return GuestHookEventChannel.create(
       this._guest.host,

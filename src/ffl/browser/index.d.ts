@@ -134,6 +134,9 @@ export type BrowserShareSource =
   | FileList
   | ReadonlyArray<File | FileSystemFileHandle | FileSystemDirectoryHandle>;
 
+/** Guest network transport status; connected does not imply a share link is valid. */
+export type BrowserConnectionState = 'connecting' | 'connected' | 'disconnected';
+
 export interface BrowserTransport {
   transport: 'WebRTC (direct)' | 'WebRTC (TURN)' | 'WebRTC';
   bytesSent: number;
@@ -145,6 +148,9 @@ export class FFLGuest {
   readonly vm: unknown;
   /** Selected Bore/Wisp pair, or null for a general-purpose Wisp endpoint. */
   readonly relay: SelectedRelay | null;
+  readonly connectionState: BrowserConnectionState;
+  /** Replays current state immediately, then changes. Returns an unsubscribe function. */
+  onConnectionState(listener: (state: BrowserConnectionState) => void): () => void;
   /** Returns a function that removes the listener. */
   onTransport(listener: (transport: BrowserTransport) => void): () => void;
   stop(): Promise<void>;
@@ -164,6 +170,9 @@ export class BrowserFFLClient extends FFLClientBase<
   readonly vm: unknown;
   /** Selected Bore/Wisp pair, or null for a general-purpose Wisp endpoint. */
   readonly relay: SelectedRelay | null;
+  readonly connectionState: BrowserConnectionState;
+  /** Replays current state immediately, then changes. Returns an unsubscribe function. */
+  onConnectionState(listener: (state: BrowserConnectionState) => void): () => void;
   share(sources: BrowserShareSource, options?: ShareOptions): Promise<ShareSession>;
   shareText(text: string, options?: ShareContentOptions): Promise<ShareSession>;
   shareBytes(data: Uint8Array, options?: ShareContentOptions): Promise<ShareSession>;

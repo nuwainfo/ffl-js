@@ -68,9 +68,14 @@ class PlaygroundPage {
   }
 
   async interrupt() {
-    await this.page.evaluate('window.dispatchEvent(new Event("offline"))');
+    await this.page.setOffline(true);
+    await this.page.waitFor('navigator.onLine === false');
     assert.ok(await this.page.evaluate('document.getElementById("linkBox").hidden'), 'An interrupted share must not continue to offer its old link');
     assert.match(await this.page.evaluate('document.getElementById("status").textContent'), /interrupted/i);
+    await this.page.setOffline(false);
+    await this.page.waitFor('navigator.onLine === true');
+    await this.page.waitFor('!document.getElementById("status").textContent.includes("Checking share")', 20000);
+    assert.ok(await this.page.evaluate('document.getElementById("linkBox").hidden'), 'Do not restore an interrupted link on an unverified network recovery');
   }
 
   async stop() {

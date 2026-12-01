@@ -136,6 +136,7 @@
 <script src="./diagnostics.js"></script>
 <script type="module">
 import { RuntimePreparation } from './runtime.js';
+import { ShareRecovery } from './share_recovery.js';
 import { PUBLIC_CONFIGURATION, PUBLIC_SDK, PUBLIC_TUNNELS } from './config.js';
 import { RemoteSource } from './remote_source.js';
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -144,6 +145,7 @@ const SDK_URL = localSDK ? new URL('../src/ffl/browser/index.js', location.href)
 const $ = id => document.getElementById(id);
 const el = Object.fromEntries(['problem','preloadStatus','retryPreparation','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','relayInfo','transport','networkDetail','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
 let mode='local', source=null, client=null, clientNetworkKey=null, run=null, supported=false;
+let clientNeedsReset = false;
 const diagnostics = window.playgroundDiagnostics;
 const preparation = new RuntimePreparation(SDK_URL, localSDK ? null : PUBLIC_SDK.engineManifests, (state) => {
   el.preloadStatus.dataset.state = state;
@@ -180,6 +182,41 @@ el.retryPreparation.onclick = () => {
     }
   });
 };
+function showRecovery(job, state) {
+  if (run !== job || job.stopped || job.failed || !job.session?.running) {
+    return;
+  }
+
+  if (state === 'available') {
+    el.linkBox.hidden = false;
+    status('Connection restored · share available', 'active');
+    return;
+  }
+
+  if (state === 'checking') {
+    el.linkBox.hidden = true;
+    status('Checking share connection…', 'active');
+    return;
+  }
+
+  if (state === 'interrupted' || state === 'unavailable' || job.recovery.interrupted) {
+    el.linkBox.hidden = true;
+    status('Share connection interrupted', 'error', 'Keep this tab open. If the link cannot be verified, stop and create a new share.');
+    return;
+  }
+
+  el.linkBox.hidden = false;
+  status('Share link not independently verified', 'active', 'Keep this tab open and in the foreground while sharing.');
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    void run?.recovery.check();
+  }
+});
+window.addEventListener('offline', () => run?.recovery.interrupt());
+window.addEventListener('online', () => { void run?.recovery.check(); });
+
 function bytes(n){if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KiB';if(n<1073741824)return (n/1048576).toFixed(1)+' MiB';return (n/1073741824).toFixed(2)+' GiB';}
 function networkOptions() {
   const wisp = el.wisp.value.trim();
@@ -232,10 +269,11 @@ el.copyLink.onclick=()=>copy(el.copyLink,el.link.value);
 function showProgress(data){const n=Number(data.bytesTransferred??0), total=Number(data.totalBytes??0);el.progressBox.hidden=false;if(total>0){el.progress.max=total;el.progress.value=Math.min(n,total);}else el.progress.removeAttribute('value');el.progressText.textContent=bytes(n)+(total>0?' / '+bytes(total):' sent')+(Number(data.speed)>0?' · '+bytes(Number(data.speed))+'/s':'');}
 async function ensureClient(network, job) {
   const key = JSON.stringify(network);
-  if (client && clientNetworkKey !== key) {
+  if (client && (clientNeedsReset || clientNetworkKey !== key || client.connectionState === 'disconnected')) {
     await client.close();
     client = null;
     clientNetworkKey = null;
+    clientNeedsReset = false;
   }
   if (client) {
     return client;
@@ -267,6 +305,7 @@ async function ensureClient(network, job) {
 
   client = fresh;
   clientNetworkKey = key;
+  clientNeedsReset = false;
   client.onTransport(({ transport }) => {
     if (run && !run.stopped) {
       el.transport.textContent = transport;
@@ -278,7 +317,11 @@ async function ensureClient(network, job) {
 async function start(){
   if(run||!supported)return;
   const network = networkOptions();
-  const job={abort:new AbortController(),session:null,stopped:false,failed:false};
+  const job={abort:new AbortController(),session:null,stopped:false,failed:false,unsubscribe:null};
+  job.recovery = new ShareRecovery({
+    onLog: (message) => diagnostics.log(message),
+    onChange: (state) => showRecovery(job, state),
+  });
   diagnostics.beginShare();
   run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.networkDetail.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
   try{
@@ -307,11 +350,11 @@ async function start(){
     session.on('ready', () => diagnostics.log('Event: share available'));
     session.on('started', () => {
       diagnostics.log('Event: recipient connected');
-      if (!job.stopped) {
+      if (!job.stopped && !job.recovery.interrupted) {
         status('Recipient connected', 'active');
       }
     });
-    session.on('progress',({data})=>{if(!job.stopped){status('Transferring…','active');showProgress(data);if(data.connectionType==='http')el.transport.textContent='HTTP';}});
+    session.on('progress',({data})=>{if(!job.stopped){if(!job.recovery.interrupted)status('Transferring…','active');showProgress(data);if(data.connectionType==='http')el.transport.textContent='HTTP';}});
     session.on('completed', () => {
       diagnostics.log('Event: transfer completed');
       if (!job.stopped) {
@@ -329,6 +372,8 @@ async function start(){
     if(opts.forceRelay)el.transport.textContent='HTTP relay requested';
     diagnostics.stage('Waiting for recipient or transfer completion');
     status('Link ready · waiting for recipient','active','Keep this tab open and in the foreground while sharing.');
+    job.recovery.attach(session, ffl.connectionState);
+    job.unsubscribe = ffl.onConnectionState((state) => job.recovery.networkChanged(state));
     const returnCode = await session.wait();
     diagnostics.log('Share session ended: returnCode=' + returnCode + ', running=' + session.running);
     if (!job.stopped && !job.failed && returnCode !== 0) {
@@ -343,6 +388,9 @@ async function start(){
     }
   }catch(e){if(!job.stopped)reportShareError('Could not complete share', e);}
   finally {
+    job.unsubscribe?.();
+    clientNeedsReset ||= job.recovery.needsReset;
+    job.recovery.close();
     if (job.session) {
       diagnostics.log('Final session state: PID ' + job.session.pid + ', returnCode=' + job.session.returnCode + ', running=' + job.session.running);
       const events = job.session.eventHistory.map((event) => event.name);
