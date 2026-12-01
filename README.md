@@ -243,39 +243,36 @@ HTTP relay instead. Keep the page open while the link is used. `shareText()`,
 `shareBytes()` and `shareStream()` (a `ReadableStream`) work as in Node.js; `download()`
 and `keygen()` are Node.js only.
 
-### Native JSON configuration
+### Customize the recipient experience
 
-Pass the contents of native FFL JSON configuration files to `createFFL()`.
-The filenames and contents use the Core's existing configuration schemas, without
-a separate JavaScript branding or ICE implementation.
+Configure branding and optional ICE servers when creating a client. No
+configuration files or knowledge of the guest filesystem are needed.
 
 ```js
 const ffl = await createFFL({
   configuration: {
-    'brand.json': {
+    brand: {
       title: 'My Studio',
       whiteLabelName: 'My Studio',
       headerColor: '#172554',
       headerTextColor: '#ffffff',
       enhanceTextColor: '#2563eb',
     },
-    'ice.json': {
-      ice_servers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
+    ice: {
+      servers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
     },
   },
 });
 ```
 
-Each key is a plain JSON filename (no directories or path traversal), and its
-value is JSON data, not a string containing serialized JSON. The files are
-copied into the isolated guest's `/root/.fastfilelink` before FFL starts and
-remain there for that client's lifetime; the host's filesystem is untouched.
-Creating another client creates a separate guest. This does not bypass Core
-feature, account or license checks. See the [white-label configuration wiki](https://github.com/nuwainfo/ffl/wiki/White-label-Configuration)
-for the native branding schema. Settings that require host OS integration,
-local external files, or unsupported addons may not work in the browser.
-Do not place long-lived secrets in publicly served JavaScript configuration.
-For the Playground, set `PUBLIC_CONFIGURATION` in `docs/config.js`.
+Both categories are optional. `brand` customizes the recipient download page;
+see the [branding properties](https://github.com/nuwainfo/ffl/wiki/White-label-Configuration).
+`ice.servers` accepts STUN and TURN servers with optional `username` and
+`credential`. Without configuration the normal defaults apply. Settings are
+isolated per client, and existing Core addon and account requirements still
+apply. Do not put long-lived credentials into publicly served JavaScript.
+Unsupported categories are rejected instead of silently accepted. For the
+Playground, set `PUBLIC_CONFIGURATION` in `docs/config.js`.
 
 ### Network settings (advanced)
 

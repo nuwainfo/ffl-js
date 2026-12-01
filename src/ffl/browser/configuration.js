@@ -10,30 +10,73 @@ export class GuestConfiguration {
 
   static _MOUNT_POINT = '/ffl-configuration';
 
-  static _FILENAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.json$/;
-
-  constructor(configuration) {
-    if (configuration === null || typeof configuration !== 'object'
-        || (Object.getPrototypeOf(configuration) !== Object.prototype
-          && Object.getPrototypeOf(configuration) !== null)) {
-      throw new TypeError('configuration must map JSON filenames to JSON values');
+  static _requireObject(value, name) {
+    if (value === null || typeof value !== 'object'
+        || (Object.getPrototypeOf(value) !== Object.prototype
+          && Object.getPrototypeOf(value) !== null)) {
+      throw new TypeError(`${name} must be an object`);
     }
+  }
 
-    this._files = Object.entries(configuration).map(([filename, value]) => {
-      if (!GuestConfiguration._FILENAME.test(filename)) {
-        throw new TypeError(`Invalid FFL configuration filename: ${filename}`);
+  static _requireKeys(value, allowed, name) {
+    this._requireObject(value, name);
+    for (const key of Object.keys(value)) {
+      if (!allowed.includes(key)) {
+        throw new TypeError(`Unknown ${name} option: ${key}`);
+      }
+    }
+  }
+
+  static _file(filename, value, name) {
+    const json = JSON.stringify(value, (key, entry) => {
+      if (entry === undefined || typeof entry === 'function' || typeof entry === 'symbol'
+          || (typeof entry === 'number' && !Number.isFinite(entry))) {
+        throw new TypeError(`${name} contains a non-JSON value`);
       }
 
-      const json = JSON.stringify(value, (key, entry) => {
-        if (entry === undefined || typeof entry === 'function' || typeof entry === 'symbol'
-            || (typeof entry === 'number' && !Number.isFinite(entry))) {
-          throw new TypeError(`Configuration file ${filename} contains a non-JSON value`);
-        }
+      return entry;
+    }, 2);
 
-        return entry;
-      }, 2);
-      return new File([json + '\n'], filename, { type: 'application/json' });
-    });
+    return new File([json + '\n'], filename, { type: 'application/json' });
+  }
+
+  static _brandFile(brand) {
+    this._requireObject(brand, 'configuration.brand');
+    return this._file('brand.json', brand, 'configuration.brand');
+  }
+
+  static _iceFile(ice) {
+    this._requireKeys(ice, ['servers'], 'configuration.ice');
+    if (!Array.isArray(ice.servers) || ice.servers.length === 0) {
+      throw new TypeError('configuration.ice.servers must be a non-empty array');
+    }
+
+    for (const server of ice.servers) {
+      this._requireKeys(server, ['urls', 'username', 'credential'], 'ICE server');
+      const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+      if (urls.length === 0 || !urls.every((url) => typeof url === 'string' && /^(stun|stuns|turn|turns):.+/.test(url))) {
+        throw new TypeError('ICE server urls must contain STUN or TURN URLs');
+      }
+
+      for (const key of ['username', 'credential']) {
+        if (key in server && typeof server[key] !== 'string') {
+          throw new TypeError(`ICE server ${key} must be a string`);
+        }
+      }
+    }
+
+    return this._file('ice.json', { ice_servers: ice.servers }, 'configuration.ice');
+  }
+
+  constructor(configuration) {
+    GuestConfiguration._requireKeys(configuration, ['brand', 'ice'], 'configuration');
+    this._files = [];
+    if ('brand' in configuration) {
+      this._files.push(GuestConfiguration._brandFile(configuration.brand));
+    }
+    if ('ice' in configuration) {
+      this._files.push(GuestConfiguration._iceFile(configuration.ice));
+    }
   }
 
   get environment() {

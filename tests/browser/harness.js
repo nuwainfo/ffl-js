@@ -271,6 +271,7 @@ export class BrowserShareFlow {
         await page.evaluate(`shareProbe.clientOptions = ${JSON.stringify(clientOptions)}`);
       }
 
+      console.log('Starting browser share');
       const started = await page.evaluate(`shareProbe.${startCall(server.origin)}`);
       assert.match(started.link, /^https:\/\//, 'The page should get an FFL share link');
 

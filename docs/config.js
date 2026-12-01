@@ -3,7 +3,7 @@
 // All endpoints must be trusted and allow the GitHub Pages Origin.
 export const PUBLIC_TUNNELS = null;
 
-// Optional native FFL JSON configuration, e.g. { 'brand.json': { title: 'My Studio' } }.
+// Optional recipient branding and ICE settings, e.g. { brand: { title: 'My Studio' } }.
 export const PUBLIC_CONFIGURATION = Object.freeze({});
 
 // Pin the Playground SDK to the tested Git commit until npm 0.3.0 is published.
