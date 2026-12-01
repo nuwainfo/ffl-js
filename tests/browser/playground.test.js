@@ -13,6 +13,8 @@ class PlaygroundPage {
   }
 
   async share(text) {
+    await this.page.waitFor('document.getElementById("preloadStatus")?.dataset.state === "ready"', 120000);
+    assert.equal(await this.page.evaluate('document.getElementById("selection").textContent'), 'No files selected.', 'Prepare the runtime before the user selects a file');
     await this.page.waitFor('crossOriginIsolated && typeof document.getElementById("files")?.onchange === "function"');
     await this.page.evaluate(`(() => {
       const input = document.getElementById('files');
@@ -84,4 +86,42 @@ test('a user opens the Playground, selects a file, shares and downloads it witho
   const mode = await BrowserShareFlow.download(link, Buffer.from(text));
   assert.notEqual(mode, ffl.TransferMode.WEBRTC_P2P, 'The forced HTTP relay should carry the file');
   await playground.stop();
+});
+
+test('a mobile-sized Playground exposes a failed runtime download and allows retry', {
+  skip: BROWSER === null && 'set FFL_TEST_BROWSER',
+  timeout: 180000,
+}, async (context) => {
+  const server = await RepositoryServer.start();
+  context.after(() => server.close());
+  const browser = await HeadlessBrowser.launch(BROWSER);
+  context.after(() => browser.close());
+
+  const page = await browser.openPage(`${server.origin}/docs/`, async (page) => {
+    await page.setViewport(390, 844);
+    await page.blockRequests(['*alpine.erofs']);
+  });
+
+  await page.waitFor('document.getElementById("preloadStatus")?.dataset.state === "failed"', 120000);
+  const diagnostic = await page.evaluate(`({
+    visible: !document.getElementById('errorDetails').hidden && document.getElementById('errorDetails').open,
+    text: document.getElementById('errorReport').value,
+    viewport: innerWidth,
+    retry: !document.getElementById('retryPreparation').hidden,
+  })`);
+
+  assert.equal(diagnostic.viewport, 390, 'Use a phone-sized viewport');
+  assert.ok(diagnostic.visible, 'A failed download should be visible without developer tools');
+  assert.match(diagnostic.text, /Could not prepare system image/, 'Identify the actual failing component');
+  assert.match(diagnostic.text, /WebAssembly JSPI: true/, 'Include the browser capability check');
+  assert.ok(diagnostic.retry, 'The user can retry a failed preparation');
+
+  await page.blockRequests([]);
+  await page.evaluate('document.getElementById("retryPreparation").click()');
+  await page.waitFor('document.getElementById("preloadStatus").dataset.state === "ready"', 120000);
+  assert.ok(await page.evaluate('document.getElementById("errorDetails").hidden'), 'Successful retry clears the previous error');
+
+  await page.evaluate('window.dispatchEvent(new ErrorEvent("error", { message: "Example runtime failure" }))');
+  assert.match(await page.evaluate('document.getElementById("errorReport").value'), /Example runtime failure/,
+    'Unexpected application errors also appear in the on-page report');
 });

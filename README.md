@@ -313,7 +313,10 @@ Cross-Origin-Embedder-Policy: require-corp
 
 To try the deployed SDK from a checkout, run `node scripts/serve.js` and open
 `http://localhost:8080/docs/` in Chrome or Edge. Add `?sdk=local` to use the local SDK source during development. The playground checks JSPI and
-cross-origin isolation before starting the runtime. For GitHub Pages, select **Settings → Pages → Deploy from a branch → main → /docs**. Set `PUBLIC_TUNNELS` in `docs/config.js` to a trusted Bore candidate list, or leave it `null` to use discovery. Enter a specific Wisp endpoint in Network settings to override discovery; `wisp.<domain>` automatically pins Bore to the same node. Until npm 0.3.0 is published, the playground pins the tested Git revision in `PUBLIC_SDK` and loads the matching hash-verified APE from raw GitHub. After publishing, update both URLs in `docs/config.js` to the immutable npm version. The scoped service worker adds COOP/COEP to the Pages navigation and reloads once.
+cross-origin isolation before preloading and verifying runtime assets. It reuses
+those assets when a share starts, without booting an idle VM; browsers that
+report data saver enabled defer preparation until sharing. Failures include a
+copyable on-page diagnostic report. For GitHub Pages, select **Settings → Pages → Deploy from a branch → main → /docs**. Set `PUBLIC_TUNNELS` in `docs/config.js` to a trusted Bore candidate list, or leave it `null` to use discovery. Enter a specific Wisp endpoint in Network settings to override discovery; `wisp.<domain>` automatically pins Bore to the same node. Until npm 0.3.0 is published, the playground pins the tested Git revision in `PUBLIC_SDK` and loads the matching hash-verified APE from raw GitHub. After publishing, update both URLs in `docs/config.js` to the immutable npm version. The scoped service worker adds COOP/COEP to the Pages navigation and reloads once.
 
 ### Streaming a URL
 

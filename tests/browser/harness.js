@@ -139,7 +139,7 @@ export class HeadlessBrowser {
     this._listeners.add(listener);
   }
 
-  async openPage(url) {
+  async openPage(url, configure = null) {
     const { targetId } = await this.send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await this.send('Target.attachToTarget', { targetId, flatten: true });
     const page = new BrowserPage(this, sessionId);
@@ -147,6 +147,10 @@ export class HeadlessBrowser {
     await this.send('Runtime.enable', {}, sessionId);
     await this.send('Log.enable', {}, sessionId);
     await this.send('Page.enable', {}, sessionId);
+    if (configure !== null) {
+      await configure(page);
+    }
+
     await this.send('Page.navigate', { url }, sessionId);
     return page;
   }
@@ -196,6 +200,17 @@ export class BrowserPage {
         this.console.push(`exception: ${message.params.exceptionDetails.exception?.description}`);
       }
     });
+  }
+
+  async blockRequests(urls) {
+    await this._browser.send('Network.enable', {}, this._sessionId);
+    await this._browser.send('Network.setBlockedURLs', { urls }, this._sessionId);
+  }
+
+  setViewport(width, height) {
+    return this._browser.send('Emulation.setDeviceMetricsOverride', {
+      width, height, deviceScaleFactor: 2, mobile: true,
+    }, this._sessionId);
   }
 
   // Runs `expression` in the page and returns its awaited, JSON-serialised value.

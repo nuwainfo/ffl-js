@@ -15,6 +15,7 @@
 @media(max-width:800px){.grid{grid-template-columns:1fr}.hero{padding-top:25px}.wrap{padding:0 16px}.navlinks{gap:12px}.pad{padding:19px}.statusbox{padding:17px 19px}}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101827;--paper:#182234;--ink:#eef4ff;--muted:#aab9ce;--line:#2d405b;--accent:#7eafff;--accent2:#3376df;--soft:#1c304d;--good:#70d8b9;--warn:#ffcb7b;--code:#0d1522;--shadow:0 12px 36px #0002}.primary{background:#1762d8;border-color:#1762d8}.warning{background:#392b19;color:#ffdc9d;border-color:#73562d}.drop.over{background:#263e64}}
 .advanced:not([open]) > :not(summary){display:none}
+.diagnostic-report{width:100%;min-height:170px;resize:vertical;font:12px ui-monospace,monospace;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -74,7 +75,8 @@
         <p id="networkDetail" class="muted message" aria-live="polite"></p>
       </details>
       <div class="action"><button id="share" class="btn primary" disabled>Create share link</button><button id="stop" class="btn" disabled>Stop</button></div>
-      <p class="hint">The first share loads the FFL runtime (tens of MB); subsequent shares reuse the running guest while the network setting stays the same.</p>
+      <p id="preloadStatus" class="hint" role="status" data-state="idle">Preparing file sharing engine…</p>
+      <button id="retryPreparation" class="btn" hidden>Retry preparation</button>
     </div>
     <div class="statusbox">
       <div class="statusline"><span id="dot" class="dot"></span><span id="status" role="status">Ready when you are</span></div>
@@ -86,6 +88,12 @@
         <p class="hint">Anyone with the link can access the share while it is active. Share only data you are authorized to send.</p>
       </div>
       <p id="detail" class="muted message" aria-live="polite"></p>
+      <details id="errorDetails" class="advanced" hidden>
+        <summary>Error details</summary>
+        <p class="hint">Copy this report for troubleshooting. Review it before sharing.</p>
+        <textarea id="errorReport" class="textinput diagnostic-report" readonly aria-label="Error report"></textarea>
+        <button id="copyError" class="btn">Copy error report</button>
+      </details>
     </div>
   </section>
   <section class="panel" aria-labelledby="sdk-title">
@@ -119,25 +127,54 @@
 </main>
 <footer class="footer"><span>FastFileLink · Apache-2.0 SDK · Browser sender demo</span><span><a href="https://github.com/nuwainfo/ffl-js#browser">Browser API docs</a> · <a href="https://github.com/nuwainfo/ffl">FFL Core</a></span></footer>
 </div>
+<script src="./diagnostics.js"></script>
 <script type="module">
+import { RuntimePreparation } from './runtime.js';
 import { PUBLIC_CONFIGURATION, PUBLIC_SDK, PUBLIC_TUNNELS } from './config.js';
 import { RemoteSource } from './remote_source.js';
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const localSDK = local && new URLSearchParams(location.search).get('sdk') === 'local';
 const SDK_URL = localSDK ? new URL('../src/ffl/browser/index.js', location.href).href : PUBLIC_SDK.url;
 const $ = id => document.getElementById(id);
-const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','relayInfo','transport','networkDetail','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
+const el = Object.fromEntries(['problem','preloadStatus','retryPreparation','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','relayInfo','transport','networkDetail','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
 let mode='local', source=null, client=null, clientNetworkKey=null, run=null, supported=false;
+const diagnostics = window.playgroundDiagnostics;
+const preparation = new RuntimePreparation(SDK_URL, localSDK ? null : PUBLIC_SDK.ffl, (state, message) => {
+  el.preloadStatus.dataset.state = state;
+  el.preloadStatus.textContent = message;
+  el.retryPreparation.hidden = state !== 'failed';
+});
 el.wisp.value = new URLSearchParams(location.search).get('wisp') ?? '';
 if (el.wisp.value) {
   el.advanced.open = true;
 }
 function status(text, state='idle', detail=''){el.status.textContent=text;el.dot.className='dot '+state;el.detail.textContent=detail;}
 function warning(text){el.problem.textContent=text;el.problem.hidden=!text;}
-function reportShareError(message, detail) {
-  el.networkDetail.textContent = String(detail);
-  status(message, 'error', 'Try again, or open Network settings for details.');
+function reportShareError(message, error) {
+  diagnostics.show(error);
+  status(message, 'error', 'Try again, or copy the error report below.');
 }
+
+async function preload() {
+  diagnostics.stage('Runtime preparation');
+  try {
+    await preparation.prepare();
+  } catch (error) {
+    if (!run) {
+      reportShareError('Could not prepare file sharing', error);
+    }
+  }
+}
+
+el.retryPreparation.onclick = () => {
+  diagnostics.clear();
+  status('Preparing file sharing…', 'active');
+  void preload().then(() => {
+    if (!run && el.preloadStatus.dataset.state === 'ready') {
+      status('Ready when you are');
+    }
+  });
+};
 function bytes(n){if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KiB';if(n<1073741824)return (n/1048576).toFixed(1)+' MiB';return (n/1073741824).toFixed(2)+' GiB';}
 function networkOptions() {
   const wisp = el.wisp.value.trim();
@@ -164,7 +201,7 @@ el.pickFiles.onclick=()=>el.files.click();
 el.files.onchange=()=>{selectFiles(el.files.files);el.files.value='';};
 el.pickFolder.onclick=async()=>{
   if(typeof showDirectoryPicker!=='function'){el.folder.click();return;}
-  try{const handle=await showDirectoryPicker({mode:'read'});select(handle,handle.name+' · folder');}catch(e){if(e.name!=='AbortError'){status('Could not open folder','error',e.message);}}
+  try{const handle=await showDirectoryPicker({mode:'read'});select(handle,handle.name+' · folder');}catch(e){if(e.name!=='AbortError'){reportShareError('Could not open folder', e);}}
 };
 el.folder.onchange=()=>{if(el.folder.files.length){const list=Array.from(el.folder.files);select(list,(list[0].webkitRelativePath.split('/')[0]||'Folder')+' · '+list.length+' files');}el.folder.value='';};
 el.drop.ondragover=e=>{e.preventDefault();if(!run)el.drop.classList.add('over');};el.drop.ondragleave=()=>el.drop.classList.remove('over');el.drop.ondrop=e=>{e.preventDefault();el.drop.classList.remove('over');if(!run)selectFiles(e.dataTransfer.files);};
@@ -199,14 +236,22 @@ async function ensureClient(network, job) {
     return client;
   }
 
-  status('Preparing file sharing…', 'active', 'First load may take a moment.');
-  const { BrowserAssets, createFFL } = await import(SDK_URL);
+  status('Preparing file sharing…', 'active');
+  diagnostics.stage('Waiting for runtime assets');
+  const { createFFL, assets } = await preparation.prepare(job.abort.signal);
   job.abort.signal.throwIfAborted();
 
-  const assets = localSDK ? {} : {
-    ffl: { url: PUBLIC_SDK.ffl, sha256: BrowserAssets.DEFAULTS.ffl.sha256 },
-  };
-  const fresh = await createFFL({ ...network, ...assets, configuration: PUBLIC_CONFIGURATION, signal: job.abort.signal });
+  diagnostics.stage('Starting sharing engine');
+  const bootTimeout = new AbortController();
+  const timer = setTimeout(() => bootTimeout.abort(new Error('Starting the sharing engine timed out')), 120000);
+  let fresh;
+
+  try {
+    const signal = AbortSignal.any([job.abort.signal, bootTimeout.signal]);
+    fresh = await createFFL({ ...network, ...assets, configuration: PUBLIC_CONFIGURATION, signal });
+  } finally {
+    clearTimeout(timer);
+  }
   if (job.stopped) {
     await fresh.close();
     throw new DOMException('Stopped', 'AbortError');
@@ -226,6 +271,7 @@ async function start(){
   if(run||!supported)return;
   const network = networkOptions();
   const job={abort:new AbortController(),session:null,stopped:false,failed:false};
+  diagnostics.clear();
   run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.networkDetail.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
   try{
     const ffl=await ensureClient(network,job);if(job.stopped)return;
@@ -233,6 +279,7 @@ async function start(){
     el.relayInfo.textContent = ffl.relay
       ? `Bore: ${ffl.relay.domain} · Wisp ${Math.round(ffl.relay.latencyMs)} ms`
       : 'Explicit Wisp endpoint';
+    diagnostics.stage('Creating the share');
     status('Creating the share…', 'active');
     if(mode==='remote'){
       const address=new URL(el.address.value,location.href);
@@ -255,17 +302,33 @@ async function start(){
     });
     el.link.value=session.link;el.linkBox.hidden=false;
     if(opts.forceRelay)el.transport.textContent='HTTP relay requested';
+    diagnostics.stage('Waiting for recipient or transfer completion');
     status('Link ready · waiting for recipient','active');
-    await session.wait();
+    const returnCode = await session.wait();
+    if (!job.stopped && !job.failed && returnCode !== 0) {
+      throw new Error('Sharing engine exited with code ' + returnCode);
+    }
     if(!job.stopped&&!job.failed)status('Share finished','good','The session has ended.');
-  }catch(e){if(!job.stopped)reportShareError('Could not complete share', e?.message ?? String(e));}
+  }catch(e){if(!job.stopped)reportShareError('Could not complete share', e);}
   finally{if(job.stopped)status('Share stopped','idle');el.linkBox.hidden=true;el.link.value='';run=null;update();}
 }
 el.share.onclick=start;
-el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){reportShareError('Could not stop the share', e.message);}};
+el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){reportShareError('Could not stop the share', e);}};
 async function bootstrap(){
-  if(typeof WebAssembly.Suspending!=='function'){warning('This browser does not support JSPI. Open the playground in Chrome or Edge 137 or later.');return;}
-  if(!globalThis.isSecureContext){warning('Open this page over HTTPS or localhost.');return;}
+  diagnostics.stage('Checking browser compatibility');
+  if (typeof WebAssembly === 'undefined' || typeof WebAssembly.Suspending !== 'function' || typeof WebAssembly.promising !== 'function') {
+    const message = 'This browser does not support the WebAssembly JSPI features required for sharing. Try an up-to-date compatible browser.';
+    warning(message);
+    reportShareError('This browser cannot start file sharing', new Error(message));
+    el.preloadStatus.textContent = 'File sharing is unavailable in this browser.';
+    return;
+  }
+  if (!globalThis.isSecureContext) {
+    const message = 'Open this page over HTTPS or localhost.';
+    warning(message);
+    reportShareError('A secure connection is required', new Error(message));
+    return;
+  }
   if(!globalThis.crossOriginIsolated){
     warning('Preparing cross-origin isolation for GitHub Pages. The page will reload once.');
     try{
@@ -274,13 +337,20 @@ async function bootstrap(){
       await navigator.serviceWorker.register('./coi-sw.js',{scope:'./'});
       if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Service Worker did not take control. Reload the page.')),10000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timer);resolve();},{once:true});if(navigator.serviceWorker.controller){clearTimeout(timer);resolve();}});
       sessionStorage.setItem('ffl-coi-reload','1');location.reload();
-    }catch(e){warning('Cross-origin isolation is required: '+e.message);}
+    }catch(e){warning('Cross-origin isolation is required: '+e.message);reportShareError('Could not prepare the browser', e);}
     return;
   }
   sessionStorage.removeItem('ffl-coi-reload');supported=true;warning('');update();
+  if (navigator.connection?.saveData) {
+    el.preloadStatus.dataset.state = 'deferred';
+    el.preloadStatus.textContent = 'Data saver is on. The engine will load when you share.';
+    return;
+  }
+
+  void preload();
 }
 if(new URLSearchParams(location.search).get('mode')==='stream')modeTo('remote');
-update();bootstrap().catch(e=>warning(e.message));
+update();bootstrap().catch(e=>reportShareError('Could not initialize file sharing', e));
 </script>
 </body>
 </html>
