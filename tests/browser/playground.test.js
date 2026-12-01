@@ -13,7 +13,7 @@ class PlaygroundPage {
   }
 
   async share(text) {
-    await this.page.waitFor('crossOriginIsolated && document.getElementById("files")');
+    await this.page.waitFor('crossOriginIsolated && typeof document.getElementById("files")?.onchange === "function"');
     await this.page.evaluate(`(() => {
       const input = document.getElementById('files');
       const transfer = new DataTransfer();
@@ -22,6 +22,8 @@ class PlaygroundPage {
       input.dispatchEvent(new Event('change'));
       document.getElementById('relay').checked = true;
     })()`);
+    const selection = await this.page.evaluate('document.getElementById("selection").textContent');
+    assert.match(selection, /playground\.txt/, 'The file picker should accept the selected file');
     await this.page.waitFor('!document.getElementById("share").disabled');
     await this.page.evaluate('document.getElementById("share").click()');
 
