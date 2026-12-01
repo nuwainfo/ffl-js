@@ -34,7 +34,20 @@ class PlaygroundPage {
       error: document.getElementById('detail').textContent,
     })`);
     assert.match(result.link, /^https:\/\//, `Playground should create a link: ${result.error}`);
-    assert.match(result.relay, /^Bore: /, 'The Playground should display the selected Bore');
+    assert.match(result.relay, /^Bore: /, 'The Playground should display the selected Bore in network settings');
+
+    const diagnostics = await this.page.evaluate(`(() => {
+      const relay = document.getElementById('relayInfo');
+      const transport = document.getElementById('transport');
+      const network = document.getElementById('advanced');
+      return {
+        insideSettings: network.contains(relay) && network.contains(transport),
+        initiallyClosed: !network.open,
+        relayVisible: relay.getClientRects().length > 0,
+      };
+    })()`);
+    assert.ok(diagnostics.insideSettings, 'Network diagnostics must be inside Network settings');
+    assert.ok(diagnostics.initiallyClosed && !diagnostics.relayVisible, 'Network details must stay hidden by default');
 
     return result;
   }
