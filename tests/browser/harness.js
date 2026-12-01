@@ -145,6 +145,7 @@ export class HeadlessBrowser {
     const page = new BrowserPage(this, sessionId);
 
     await this.send('Runtime.enable', {}, sessionId);
+    await this.send('Log.enable', {}, sessionId);
     await this.send('Page.enable', {}, sessionId);
     await this.send('Page.navigate', { url }, sessionId);
     return page;
@@ -178,6 +179,10 @@ export class BrowserPage {
 
       if (message.method === 'Runtime.consoleAPICalled') {
         this.console.push(message.params.args.map((arg) => arg.value ?? arg.description).join(' '));
+      }
+
+      if (message.method === 'Log.entryAdded') {
+        this.console.push(message.params.entry.text);
       }
 
       if (message.method === 'Runtime.exceptionThrown') {
