@@ -20,6 +20,7 @@ export class GuestConfiguration {
 
   static _requireKeys(value, allowed, name) {
     this._requireObject(value, name);
+
     for (const key of Object.keys(value)) {
       if (!allowed.includes(key)) {
         throw new TypeError(`Unknown ${name} option: ${key}`);
@@ -71,9 +72,11 @@ export class GuestConfiguration {
   constructor(configuration) {
     GuestConfiguration._requireKeys(configuration, ['brand', 'ice'], 'configuration');
     this._files = [];
+
     if ('brand' in configuration) {
       this._files.push(GuestConfiguration._brandFile(configuration.brand));
     }
+
     if ('ice' in configuration) {
       this._files.push(GuestConfiguration._iceFile(configuration.ice));
     }
