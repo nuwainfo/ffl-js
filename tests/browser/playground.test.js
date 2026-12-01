@@ -35,7 +35,7 @@ class PlaygroundPage {
     const result = await this.page.evaluate(`({
       link: document.getElementById('link').value,
       relay: document.getElementById('relayInfo').textContent,
-      error: document.getElementById('detail').textContent + ' ' + document.getElementById('networkDetail').textContent,
+      error: document.getElementById('errorReport').value,
     })`);
     assert.match(result.link, /^https:\/\//, `Playground should create a link: ${result.error}`);
     assert.match(result.relay, /^Bore: /, 'The Playground should display the selected Bore in network settings');
