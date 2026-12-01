@@ -33,6 +33,7 @@ export class RuntimePreparation {
       const assets = await Promise.all(Object.entries(specs).map(async ([key, spec]) => {
         try {
           const bytes = await BrowserAssets.loadBytes(spec, labels[key], controller.signal);
+          controller.signal.throwIfAborted();
           loaded += 1;
           this._onState('loading', `Preparing file sharing… ${loaded}/3 components ready`);
           return [key, bytes];
@@ -69,6 +70,7 @@ export class RuntimePreparation {
   }
 
   prepare(signal = null) {
+    signal?.throwIfAborted();
     if (this._pending === null) {
       this._pending = this._load().catch((error) => {
         this._pending = null;

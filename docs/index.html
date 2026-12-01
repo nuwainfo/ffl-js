@@ -242,7 +242,16 @@ async function ensureClient(network, job) {
   job.abort.signal.throwIfAborted();
 
   diagnostics.stage('Starting sharing engine');
-  const fresh = await createFFL({ ...network, ...assets, configuration: PUBLIC_CONFIGURATION, signal: job.abort.signal });
+  const bootTimeout = new AbortController();
+  const timer = setTimeout(() => bootTimeout.abort(new Error('Starting the sharing engine timed out')), 120000);
+  let fresh;
+
+  try {
+    const signal = AbortSignal.any([job.abort.signal, bootTimeout.signal]);
+    fresh = await createFFL({ ...network, ...assets, configuration: PUBLIC_CONFIGURATION, signal });
+  } finally {
+    clearTimeout(timer);
+  }
   if (job.stopped) {
     await fresh.close();
     throw new DOMException('Stopped', 'AbortError');
