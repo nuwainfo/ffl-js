@@ -14,8 +14,9 @@ class PlaygroundPage {
 
   async share(text) {
     await this.page.waitFor('["ready", "failed"].includes(document.getElementById("preloadStatus")?.dataset.state)', 120000);
+    assert.ok(await this.page.evaluate('document.getElementById("preloadStatus").hidden'), 'Background preparation must not display a component counter');
     const preparation = await this.page.evaluate(`({ state: document.getElementById('preloadStatus').dataset.state, error: document.getElementById('errorReport').value })`);
-    assert.equal(preparation.state, 'ready', `Runtime should prepare without GitHub Raw: ${preparation.error}`);
+    assert.equal(preparation.state, 'ready', `Runtime should prepare without a monolithic engine download: ${preparation.error}`);
     assert.equal(await this.page.evaluate('document.getElementById("selection").textContent'), 'No files selected.', 'Prepare the runtime before the user selects a file');
     await this.page.waitFor('crossOriginIsolated && typeof document.getElementById("files")?.onchange === "function"');
     await this.page.evaluate(`(() => {
@@ -79,12 +80,18 @@ test('a user opens the Playground, selects a file, shares and downloads it witho
 
   const address = process.env.FFL_TEST_PLAYGROUND_URL ?? `${server.origin}/docs/`;
   const page = await browser.openPage(address, async (page) => {
-    await page.blockRequests(['*raw.githubusercontent.com/*']);
+    await page.blockRequests([
+      '*raw.githubusercontent.com/*', '*/ffl.com',
+      `${server.origin}/docs/runtime-assets/*/part-000.bin`,
+    ]);
   });
   const playground = new PlaygroundPage(page);
   const text = `Playground automatic relay test ${Date.now()}`;
 
   const { link, relay } = await playground.share(text);
+  if (!process.env.FFL_TEST_PLAYGROUND_URL) {
+    assert.ok(await page.evaluate(`performance.getEntriesByType('resource').some((entry) => entry.name.startsWith('https://cdn.jsdelivr.net/') && entry.name.endsWith('/part-000.bin') && entry.responseStatus === 200)`), 'The engine should retry a failed primary segment using the CDN');
+  }
   const domain = relay.split(' · ')[0].slice('Bore: '.length);
   assert.ok(new URL(link).hostname.endsWith(`.${domain}`), 'The link should use the selected Bore');
   const mode = await BrowserShareFlow.download(link, Buffer.from(text));
@@ -103,7 +110,7 @@ test('a mobile-sized Playground exposes a failed runtime download and allows ret
 
   const page = await browser.openPage(`${server.origin}/docs/`, async (page) => {
     await page.setViewport(390, 844);
-    await page.blockRequests(['*alpine.erofs']);
+    await page.blockRequests(['*/part-000.bin']);
   });
 
   await page.waitFor('document.getElementById("preloadStatus")?.dataset.state === "failed"', 120000);
@@ -116,9 +123,10 @@ test('a mobile-sized Playground exposes a failed runtime download and allows ret
 
   assert.equal(diagnostic.viewport, 390, 'Use a phone-sized viewport');
   assert.ok(diagnostic.visible, 'A failed download should be visible without developer tools');
-  assert.match(diagnostic.text, /Could not prepare system image/, 'Identify the actual failing component');
+  assert.match(diagnostic.text, /Could not prepare sharing engine.*part-000\.bin/s, 'Identify the actual failing segment');
   assert.match(diagnostic.text, /WebAssembly JSPI: true/, 'Include the browser capability check');
   assert.ok(diagnostic.retry, 'The user can retry a failed preparation');
+  assert.match(diagnostic.text, /verified \d+\/24 segments/, 'Report how much of the engine was verified');
 
   await page.blockRequests([]);
   await page.evaluate('document.getElementById("retryPreparation").click()');

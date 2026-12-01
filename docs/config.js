@@ -11,7 +11,13 @@ export const PUBLIC_CONFIGURATION = Object.freeze({});
 // download from GitHub Raw. The content-addressed path is immutable; the SDK
 // still verifies its SHA-256 before running it.
 const SDK_REVISION = '57f24a204893c99f9e8f888c62402cc4369a4933';
+const ENGINE_REVISION = 'fb7957d201f0f38fad0e31d7177b5ab06429a666';
+const ENGINE_DIRECTORY = 'runtime-assets/847d0fbef704dc069b41019fc21086150a5b8e194bafbbf0e25e3dd50dfcfd18/';
 export const PUBLIC_SDK = Object.freeze({
   url: `https://cdn.jsdelivr.net/gh/nuwainfo/ffl-js@${SDK_REVISION}/src/ffl/browser/index.js`,
-  ffl: new URL('./runtime-assets/847d0fbef704dc069b41019fc21086150a5b8e194bafbbf0e25e3dd50dfcfd18/ffl.com', import.meta.url).href,
+  ffl: new URL(`${ENGINE_DIRECTORY}ffl.com`, import.meta.url).href,
+  engineManifests: Object.freeze([
+    new URL(`${ENGINE_DIRECTORY}manifest.json`, import.meta.url).href,
+    `https://cdn.jsdelivr.net/gh/nuwainfo/ffl-js@${ENGINE_REVISION}/docs/${ENGINE_DIRECTORY}manifest.json`,
+  ]),
 });

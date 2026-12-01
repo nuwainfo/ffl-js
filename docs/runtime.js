@@ -1,53 +1,54 @@
 // SPDX-License-Identifier: Apache-2.0
 
+import { SegmentedEngine } from './segmented_engine.js';
+
 // One shared preparation per page. Download and verify the assets without
 // starting a VM, opening a relay, or consuming a file picker gesture.
 export class RuntimePreparation {
   static TIMEOUT_MS = 120000;
 
-  constructor(sdkURL, fflURL, onState) {
+  constructor(sdkURL, engineManifests, onState) {
     this._sdkURL = sdkURL;
-    this._fflURL = fflURL;
+    this._engine = engineManifests === null ? null : new SegmentedEngine(engineManifests);
     this._onState = onState;
     this._pending = null;
   }
 
   async _load() {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(new Error('Runtime preparation timed out')), RuntimePreparation.TIMEOUT_MS);
-    this._onState('loading', 'Loading file sharing engine…');
+    const startupSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(RuntimePreparation.TIMEOUT_MS)]);
+    this._onState('loading');
 
     try {
-      const { BrowserAssets, createFFL } = await this._abortable(import(this._sdkURL), controller.signal);
+      const { BrowserAssets, createFFL } = await this._abortable(import(this._sdkURL), startupSignal);
       const defaults = BrowserAssets.DEFAULTS;
-      const sdk = await this._abortable(BrowserAssets.loadSDK(defaults.sdk), controller.signal);
-      const support = await this._abortable(sdk.checkSupport(), controller.signal);
+      const sdk = await this._abortable(BrowserAssets.loadSDK(defaults.sdk), startupSignal);
+      const support = await this._abortable(sdk.checkSupport(), startupSignal);
       if (!support.ok) {
         throw new Error(`This browser cannot run file sharing: ${support.problems.join('; ')}`);
       }
 
-      const ffl = this._fflURL === null ? defaults.ffl : { url: this._fflURL, sha256: defaults.ffl.sha256 };
-      const specs = { kernel: defaults.kernel, distro: defaults.distro, ffl };
+      const specs = { kernel: defaults.kernel, distro: defaults.distro, ffl: defaults.ffl };
       const labels = { kernel: 'runtime kernel', distro: 'system image', ffl: 'sharing engine' };
-      let loaded = 0;
       const assets = await Promise.all(Object.entries(specs).map(async ([key, spec]) => {
         try {
-          const bytes = await BrowserAssets.loadBytes(spec, labels[key], controller.signal);
+          const bytes = key === 'ffl' && this._engine !== null
+            ? await this._engine.load(spec.sha256, controller.signal)
+            : await BrowserAssets.loadBytes(spec, labels[key], startupSignal);
           controller.signal.throwIfAborted();
-          loaded += 1;
-          this._onState('loading', `Preparing file sharing… ${loaded}/3 components ready`);
+
           return [key, bytes];
         } catch (error) {
-          throw new Error(`Could not prepare ${labels[key]} from ${new URL(spec.url, location.href).origin}: ${error.message}`, { cause: error });
+          const source = key === 'ffl' && this._engine !== null ? 'segmented download' : new URL(spec.url, location.href).origin;
+          throw new Error(`Could not prepare ${labels[key]} from ${source}: ${error.message}`, { cause: error });
         }
       }));
-      this._onState('ready', 'File sharing engine ready.');
+      this._onState('ready');
       return { createFFL, assets: { sdk, ...Object.fromEntries(assets) } };
     } catch (error) {
-      this._onState('failed', 'Preparation failed. Retry when ready.');
+      this._onState('failed');
       throw error;
     } finally {
-      clearTimeout(timeout);
       controller.abort();
     }
   }
