@@ -75,7 +75,7 @@
         <p id="networkDetail" class="muted message" aria-live="polite"></p>
       </details>
       <div class="action"><button id="share" class="btn primary" disabled>Create share link</button><button id="stop" class="btn" disabled>Stop</button></div>
-      <p id="preloadStatus" class="hint" role="status" data-state="idle">Preparing file sharing engine…</p>
+      <span id="preloadStatus" data-state="idle" hidden></span>
       <button id="retryPreparation" class="btn" hidden>Retry preparation</button>
     </div>
     <div class="statusbox">
@@ -139,9 +139,8 @@ const $ = id => document.getElementById(id);
 const el = Object.fromEntries(['problem','preloadStatus','retryPreparation','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','relayInfo','transport','networkDetail','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
 let mode='local', source=null, client=null, clientNetworkKey=null, run=null, supported=false;
 const diagnostics = window.playgroundDiagnostics;
-const preparation = new RuntimePreparation(SDK_URL, localSDK ? null : PUBLIC_SDK.ffl, (state, message) => {
+const preparation = new RuntimePreparation(SDK_URL, localSDK ? null : PUBLIC_SDK.engineManifests, (state) => {
   el.preloadStatus.dataset.state = state;
-  el.preloadStatus.textContent = message;
   el.retryPreparation.hidden = state !== 'failed';
 });
 el.wisp.value = new URLSearchParams(location.search).get('wisp') ?? '';
@@ -320,7 +319,6 @@ async function bootstrap(){
     const message = 'This browser does not support the WebAssembly JSPI features required for sharing. Try an up-to-date compatible browser.';
     warning(message);
     reportShareError('This browser cannot start file sharing', new Error(message));
-    el.preloadStatus.textContent = 'File sharing is unavailable in this browser.';
     return;
   }
   if (!globalThis.isSecureContext) {
@@ -343,7 +341,6 @@ async function bootstrap(){
   sessionStorage.removeItem('ffl-coi-reload');supported=true;warning('');update();
   if (navigator.connection?.saveData) {
     el.preloadStatus.dataset.state = 'deferred';
-    el.preloadStatus.textContent = 'Data saver is on. The engine will load when you share.';
     return;
   }
 
