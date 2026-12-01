@@ -37,7 +37,20 @@ class UnkernelAPEChild {
     this._log = log;
     this._streams = { stdout: subprocess.stdout, stderr: subprocess.stderr };
     this._inputAbort = null;
-    this.exited = subprocess.ended.then(UnkernelAPEChild.exitStatus);
+    this._emitLog(`[ffl.com PID ${this.pid}] started`);
+    this.exited = subprocess.ended.then((end) => {
+      const status = UnkernelAPEChild.exitStatus(end);
+      this._emitLog(`[ffl.com PID ${this.pid}] exited: code=${status.code ?? 'none'}, signal=${status.signal ?? 'none'}`);
+      return status;
+    });
+  }
+
+  _emitLog(message) {
+    try {
+      this._log(message);
+    } catch (error) {
+      console.error('FFL diagnostic listener failed', error);
+    }
   }
 
   get pid() {
@@ -78,9 +91,34 @@ class UnkernelAPEChild {
     const [collected, exposed] = this._streams[streamName].tee();
     const decoder = new TextDecoder();
     const chunks = [];
+    let pending = '';
+    const publish = (text, flush = false) => {
+      pending += text;
+      const lines = pending.split(/\r\n|\n|\r/);
+      pending = lines.pop();
+
+      for (const line of lines) {
+        if (line) {
+          this._emitLog(`[ffl.com PID ${this.pid} ${streamName}] ${line}`);
+        }
+      }
+
+      if (flush && pending) {
+        this._emitLog(`[ffl.com PID ${this.pid} ${streamName}] ${pending}`);
+        pending = '';
+      }
+    };
 
     this._streams[streamName] = exposed;
-    this._readAll(collected, (chunk) => chunks.push(decoder.decode(chunk, { stream: true })));
+    this._readAll(collected, (chunk) => {
+      const text = decoder.decode(chunk, { stream: true });
+      chunks.push(text);
+      publish(text);
+    }).then(() => {
+      const tail = decoder.decode();
+      chunks.push(tail);
+      publish(tail, true);
+    });
 
     return () => chunks.join('');
   }

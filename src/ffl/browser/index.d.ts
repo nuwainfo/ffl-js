@@ -98,6 +98,7 @@ export interface BrowserFFLOptions {
   ffl?: BrowserAssetSource;
   memoryMiB?: number;
   signal?: AbortSignal | null;
+  /** Runtime diagnostics and FFL process stdout/stderr lines (may contain sensitive data). */
   onLog?: (message: string) => void;
 }
 
