@@ -88,6 +88,12 @@
         <p class="hint">Anyone with the link can access the share while it is active. Share only data you are authorized to send.</p>
       </div>
       <p id="detail" class="muted message" aria-live="polite"></p>
+      <details id="runtimeDetails" class="advanced" hidden>
+        <summary>Runtime log</summary>
+        <p class="hint">Recent engine output and transfer events. Kept in this tab after the share ends. Review before sharing; logs may include file names.</p>
+        <textarea id="runtimeReport" class="textinput diagnostic-report" readonly aria-label="Runtime log"></textarea>
+        <button id="copyRuntime" class="btn">Copy runtime log</button>
+      </details>
       <details id="errorDetails" class="advanced" hidden>
         <summary>Error details</summary>
         <p class="hint">Copy this report for troubleshooting. Review it before sharing.</p>
@@ -247,7 +253,10 @@ async function ensureClient(network, job) {
 
   try {
     const signal = AbortSignal.any([job.abort.signal, bootTimeout.signal]);
-    fresh = await createFFL({ ...network, ...assets, configuration: PUBLIC_CONFIGURATION, signal });
+    fresh = await createFFL({
+      ...network, ...assets, configuration: PUBLIC_CONFIGURATION, signal,
+      onLog: (message) => diagnostics.log(message),
+    });
   } finally {
     clearTimeout(timer);
   }
@@ -270,7 +279,7 @@ async function start(){
   if(run||!supported)return;
   const network = networkOptions();
   const job={abort:new AbortController(),session:null,stopped:false,failed:false};
-  diagnostics.clear();
+  diagnostics.beginShare();
   run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.networkDetail.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
   try{
     const ffl=await ensureClient(network,job);if(job.stopped)return;
@@ -290,11 +299,29 @@ async function start(){
     }else{job.session=await ffl.share(source,opts);}
     if(job.stopped){await job.session.stop();return;}
     const session=job.session;
-    session.on('started',()=>{if(!job.stopped)status('Recipient connected','active');});
+    diagnostics.log('Share session started: PID ' + session.pid + ', running=' + session.running);
+    if (ffl.relay) {
+      diagnostics.log('Selected relay: ' + ffl.relay.domain + ', handshake ' + Math.round(ffl.relay.latencyMs) + ' ms');
+    }
+
+    session.on('ready', () => diagnostics.log('Event: share available'));
+    session.on('started', () => {
+      diagnostics.log('Event: recipient connected');
+      if (!job.stopped) {
+        status('Recipient connected', 'active');
+      }
+    });
     session.on('progress',({data})=>{if(!job.stopped){status('Transferring…','active');showProgress(data);if(data.connectionType==='http')el.transport.textContent='HTTP';}});
-    session.on('completed',()=>{if(!job.stopped)status('Recipient completed the transfer','good');});
+    session.on('completed', () => {
+      diagnostics.log('Event: transfer completed');
+      job.completed = true;
+      if (!job.stopped) {
+        status('Recipient completed the transfer', 'good');
+      }
+    });
     session.on('failed', ({ data }) => {
       job.failed = true;
+      diagnostics.log('Event: transfer failed');
       if (!job.stopped) {
         reportShareError('Transfer reported an error', data?.message ?? data?.error ?? 'See FFL status.');
       }
@@ -302,14 +329,36 @@ async function start(){
     el.link.value=session.link;el.linkBox.hidden=false;
     if(opts.forceRelay)el.transport.textContent='HTTP relay requested';
     diagnostics.stage('Waiting for recipient or transfer completion');
-    status('Link ready · waiting for recipient','active');
+    status('Link ready · waiting for recipient','active','Keep this tab open and in the foreground while sharing.');
     const returnCode = await session.wait();
+    diagnostics.log('Share session ended: returnCode=' + returnCode + ', running=' + session.running);
     if (!job.stopped && !job.failed && returnCode !== 0) {
       throw new Error('Sharing engine exited with code ' + returnCode);
     }
-    if(!job.stopped&&!job.failed)status('Share finished','good','The session has ended.');
+    if (!job.stopped && !job.failed) {
+      if (!job.completed) {
+        reportShareError('Share ended before a completed transfer', new Error('The sharing engine exited without a transfer completion event'));
+      } else {
+        status('Share finished', 'good', 'The session has ended.');
+      }
+    }
   }catch(e){if(!job.stopped)reportShareError('Could not complete share', e);}
-  finally{if(job.stopped)status('Share stopped','idle');el.linkBox.hidden=true;el.link.value='';run=null;update();}
+  finally {
+    if (job.session) {
+      diagnostics.log('Final session state: PID ' + job.session.pid + ', returnCode=' + job.session.returnCode + ', running=' + job.session.running);
+      const events = job.session.eventHistory.map((event) => event.name);
+      diagnostics.log('Event history: ' + events.slice(-40).join(', '));
+    }
+    if (job.stopped) {
+      diagnostics.log('Share stopped by user');
+      status('Share stopped', 'idle');
+    }
+
+    el.linkBox.hidden = true;
+    el.link.value = '';
+    run = null;
+    update();
+  }
 }
 el.share.onclick=start;
 el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){reportShareError('Could not stop the share', e);}};
