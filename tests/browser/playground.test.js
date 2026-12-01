@@ -58,12 +58,20 @@ class PlaygroundPage {
     await this.page.waitFor('document.getElementById("relayInfo").getClientRects().length > 0');
     await this.page.evaluate('document.querySelector("#advanced summary").click()');
 
+    await this.page.evaluate('document.getElementById("runtimeDetails").open = true');
+    await this.page.waitFor('/ffl\\.com PID .* stdout/.test(document.getElementById("runtimeReport").value)');
+    const report = await this.page.evaluate('document.getElementById("runtimeReport").value');
+    assert.match(report, /Share session started: PID/, 'Show the actual FFL process during sharing');
+    assert.ok(!report.includes(result.link), 'Do not expose the full sharing link in the diagnostic report');
+
     return result;
   }
 
   async stop() {
     await this.page.evaluate('document.getElementById("stop").click()');
     await this.page.waitFor('document.getElementById("stop").disabled');
+    await this.page.waitFor('/Final session state: PID/.test(document.getElementById("runtimeReport").value)');
+    assert.ok(await this.page.evaluate('!document.getElementById("runtimeDetails").hidden'), 'Keep logs after the share ends');
   }
 }
 

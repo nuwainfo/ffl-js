@@ -110,5 +110,7 @@ jobs:
           test -x "$browser"
           "$browser" --version
           echo "FFL_TEST_BROWSER=$browser" >> "$GITHUB_ENV"
+      - name: Verify the published browser SDK matches the source
+        run: node scripts/prepare-playground-sdk.js --check
       - name: Open the Playground and share using its pinned public SDK
         run: node --test tests/browser/playground.test.js
