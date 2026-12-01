@@ -67,6 +67,12 @@ class PlaygroundPage {
     return result;
   }
 
+  async interrupt() {
+    await this.page.evaluate('window.dispatchEvent(new Event("offline"))');
+    assert.ok(await this.page.evaluate('document.getElementById("linkBox").hidden'), 'An interrupted share must not continue to offer its old link');
+    assert.match(await this.page.evaluate('document.getElementById("status").textContent'), /interrupted/i);
+  }
+
   async stop() {
     await this.page.evaluate('document.getElementById("stop").click()');
     await this.page.waitFor('document.getElementById("stop").disabled');
@@ -144,4 +150,20 @@ test('a mobile-sized Playground exposes a failed runtime download and allows ret
   await page.evaluate('window.dispatchEvent(new ErrorEvent("error", { message: "Example runtime failure" }))');
   assert.match(await page.evaluate('document.getElementById("errorReport").value'), /Example runtime failure/,
     'Unexpected application errors also appear in the on-page report');
+});
+
+test('a sender sees an interrupted share rather than a stale link after losing connectivity', {
+  skip: BROWSER === null && 'set FFL_TEST_BROWSER',
+  timeout: 300000,
+}, async (context) => {
+  const server = await RepositoryServer.start();
+  context.after(() => server.close());
+  const browser = await HeadlessBrowser.launch(BROWSER);
+  context.after(() => browser.close());
+
+  const page = await browser.openPage(`${server.origin}/docs/`);
+  const playground = new PlaygroundPage(page);
+  await playground.share('Interrupted browser share');
+  await playground.interrupt();
+  await playground.stop();
 });
