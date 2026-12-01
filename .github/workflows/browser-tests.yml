@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [configured, discovery]
+        source: [configured, discovery, configuration]
     env:
       FFL_TEST_TUNNELS: ${{ vars.FFL_TEST_TUNNELS || '["33.fastfilelink.com"]' }}
       FFL_TEST_TUNNELS_API: ${{ vars.FFL_TEST_TUNNELS_API || 'https://fastfilelink.com/api/tunnels' }}
@@ -68,7 +68,7 @@ jobs:
         if: matrix.source == 'configured'
         run: node --test --test-concurrency=1 --test-name-pattern='a browser selects a configured Bore/Wisp pair|a page shares text over its own WebRTC|a page streams an HLS playlist' tests/browser/share.test.js
       - name: Share with native browser configuration
-        if: matrix.source == 'configured'
+        if: matrix.source == 'configuration'
         run: node --test tests/browser/configuration.test.js
       - name: Discover a relay, share and download
         if: matrix.source == 'discovery'
