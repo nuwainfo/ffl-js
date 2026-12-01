@@ -13,6 +13,8 @@ class PlaygroundPage {
   }
 
   async share(text) {
+    await this.page.waitFor('document.getElementById("preloadStatus")?.dataset.state === "ready"', 120000);
+    assert.equal(await this.page.evaluate('document.getElementById("selection").textContent'), 'No files selected.', 'Prepare the runtime before the user selects a file');
     await this.page.waitFor('crossOriginIsolated && typeof document.getElementById("files")?.onchange === "function"');
     await this.page.evaluate(`(() => {
       const input = document.getElementById('files');
@@ -84,4 +86,24 @@ test('a user opens the Playground, selects a file, shares and downloads it witho
   const mode = await BrowserShareFlow.download(link, Buffer.from(text));
   assert.notEqual(mode, ffl.TransferMode.WEBRTC_P2P, 'The forced HTTP relay should carry the file');
   await playground.stop();
+});
+
+test('a mobile-sized Playground exposes unexpected errors without developer tools', {
+  skip: BROWSER === null && 'set FFL_TEST_BROWSER',
+  timeout: 60000,
+}, async (context) => {
+  const server = await RepositoryServer.start();
+  context.after(() => server.close());
+  const browser = await HeadlessBrowser.launch(BROWSER);
+  context.after(() => browser.close());
+
+  const page = await browser.openPage(`${server.origin}/docs/`);
+  await page.waitFor('typeof document.getElementById("files")?.onchange === "function"');
+  await page.evaluate('window.dispatchEvent(new ErrorEvent("error", { message: "Example runtime failure" }))');
+  const diagnostic = await page.evaluate(`({
+    visible: !document.getElementById('errorDetails')?.hidden && document.getElementById('errorDetails')?.open,
+    text: document.getElementById('errorReport')?.value,
+  })`);
+  assert.ok(diagnostic.visible, 'An unexpected error should be visible without developer tools');
+  assert.match(diagnostic.text, /Example runtime failure/, 'The report should contain the actual failure');
 });
