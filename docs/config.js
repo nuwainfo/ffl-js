@@ -1,4 +1,4 @@
-// Configure a Wisp v1 endpoint that permits the GitHub Pages Origin.
-// For public testing, set this to your own restricted, rate-limited WSS service.
-// localhost can use the unkernel development endpoint.
-export const PUBLIC_WISP = '';
+// null discovers Bore/Wisp nodes from https://fastfilelink.com/api/tunnels.
+// To use a fixed candidate list instead, set e.g. ['33.fastfilelink.com'].
+// All endpoints must be trusted and allow the GitHub Pages Origin.
+export const PUBLIC_TUNNELS = null;

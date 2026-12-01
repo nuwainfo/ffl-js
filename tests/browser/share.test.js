@@ -85,3 +85,35 @@ test('a page streams an HLS playlist into FFL as one joined file', OPTIONS, asyn
     "The master playlist's higher-bandwidth variant should be streamed",
   );
 });
+
+
+class PairedRelayShareFlow {
+  static async run(networkOptions) {
+    const text = uniqueText();
+    const { started, transferMode } = await BrowserShareFlow.run(
+      BROWSER,
+      () => `shareText(${JSON.stringify(text)}, 'browser.txt', { forceRelay: true })`,
+      Buffer.from(text),
+      networkOptions,
+    );
+
+    assert.ok(started.relay, 'The SDK should report its selected relay');
+    assert.ok(new URL(started.link).hostname.endsWith(`.${started.relay.domain}`),
+      'The share link must use the Bore domain paired with the selected Wisp');
+    assert.notEqual(transferMode, ffl.TransferMode.WEBRTC_P2P, 'The receiver must use the relay');
+  }
+}
+
+test('a browser selects a configured Bore/Wisp pair and delivers a file through it', {
+  ...OPTIONS,
+  skip: OPTIONS.skip || (!process.env.FFL_TEST_TUNNELS && 'set FFL_TEST_TUNNELS to a JSON candidate list'),
+}, async () => {
+  await PairedRelayShareFlow.run({ tunnels: JSON.parse(process.env.FFL_TEST_TUNNELS) });
+});
+
+test('a browser discovers a Bore/Wisp pair and delivers a file through it', {
+  ...OPTIONS,
+  skip: OPTIONS.skip || (!process.env.FFL_TEST_TUNNELS_API && 'set FFL_TEST_TUNNELS_API to a real discovery endpoint'),
+}, async () => {
+  await PairedRelayShareFlow.run({ tunnelsAPI: process.env.FFL_TEST_TUNNELS_API });
+});

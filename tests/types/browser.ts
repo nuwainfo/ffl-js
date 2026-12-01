@@ -25,7 +25,11 @@ import {
 async function useBrowserFFL(file: File, directory: FileSystemDirectoryHandle): Promise<void> {
   const client: BrowserFFLClient = await createFFL({
     ffl: { url: BrowserAssets.DEFAULTS.ffl.url, sha256: BrowserAssets.DEFAULTS.ffl.sha256 },
+    tunnels: ['33.fastfilelink.com', { domain: '81.fastfilelink.com', wisp: 'wss://wisp.81.fastfilelink.com/' }],
   });
+  const domain: string | undefined = client.relay?.domain;
+  void domain;
+
   const fromFile: ShareSession = await client.share(file, { e2ee: true });
   const fromDirectory = await client.share(directory);
   const stdout: ReadableStream<Uint8Array> = fromDirectory.stdout;

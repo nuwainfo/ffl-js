@@ -212,7 +212,7 @@ const result = await raw(['download', '--help']);
 
 ## Browser
 
-[Open the browser playground](https://nuwainfo.github.io/ffl-js/) (GitHub Pages, once enabled). It uses the published npm SDK and includes file/folder sharing, URL streaming, sample playlists, transfer status, and copyable integration examples. A Wisp endpoint that allows the page origin is required.
+[Open the browser playground](https://nuwainfo.github.io/ffl-js/) (GitHub Pages, once enabled). It uses the published npm SDK and includes file/folder sharing, URL streaming, sample playlists, transfer status, and copyable integration examples. A reachable Bore/Wisp relay that allows the page origin is required.
 
 `@nuwainfo/ffl-js/browser` runs the same `ffl.com` in the page and shares what the page
 can already read: a `File`, a `FileList` (from `<input webkitdirectory>` it keeps the
@@ -225,7 +225,7 @@ import { createFFL } from '@nuwainfo/ffl-js/browser';
 
 // Call the picker from a user gesture before starting the runtime.
 const directory = await showDirectoryPicker({ mode: 'read' });
-const ffl = await createFFL({ wisp: 'wss://your-wisp.example/' });
+const ffl = await createFFL();
 const session = await ffl.share(directory, { e2ee: true });
 
 console.log(session.link);
@@ -243,7 +243,20 @@ HTTP relay instead. Keep the page open while the link is used. `shareText()`,
 `shareBytes()` and `shareStream()` (a `ReadableStream`) work as in Node.js; `download()`
 and `keygen()` are Node.js only.
 
-`createFFL()` has defaults in `BrowserAssets.DEFAULTS`. Outside localhost and unkernel.dev, supply a Wisp endpoint that accepts your page's Origin:
+`createFFL()` discovers Bore nodes from `https://fastfilelink.com/api/tunnels` before booting unkernel. It races Wisp v1 CONTINUE handshakes, closes losing probes, and pins the selected Bore domain and Wisp endpoint for that VM. The API must allow browser CORS and return a list (or `{ tunnels: [...] }`) of records with `domain` and `type: 'bore'`; an optional `wisp` URL overrides the derived `wss://wisp.<domain>/`. The production API contract and CORS must be verified before enabling discovery in a deployment.
+
+```js
+// Use an explicit candidate list instead of contacting the API.
+const ffl = await createFFL({ tunnels: ['33.fastfilelink.com'] });
+console.log(ffl.relay); // { domain, wisp, latencyMs }
+
+// Or use another trusted discovery endpoint.
+const discovered = await createFFL({ tunnelsAPI: 'https://fastfilelink.com/api/tunnels' });
+```
+
+A single explicit `wisp` may be paired with `tunnel`; canonical `wisp.<domain>` URLs infer the Bore domain. An explicit general-purpose Wisp remains available for development. These modes are mutually exclusive. The handshake race measures latency, not file throughput, and never changes an active VM's relay. If discovery or every probe fails, boot fails rather than silently switching to an unrelated relay.
+
+Runtime asset defaults remain in `BrowserAssets.DEFAULTS`:
 
 | Option | Default |
 | --- | --- |
@@ -251,12 +264,14 @@ and `keygen()` are Node.js only.
 | `kernel` | that release's `unkernel.wasm` from jsDelivr, SHA-256 checked |
 | `distro` | that release's `alpine.erofs` from mirror.unkernel.dev, SHA-256 checked |
 | `ffl` | the package's own `src/ffl/bin/ffl.com`, SHA-256 checked |
-| `wisp` | `wss://wisp.unkernel.dev:6680/`, unkernel's development Wisp server |
+| `tunnelsAPI` | `https://fastfilelink.com/api/tunnels` (when neither `tunnels` nor `wisp` is supplied) |
+| `tunnels` | Optional explicit list of Bore domain strings or `{ domain, wisp }` pairs |
+| `wisp` | Optional explicit Wisp server; `BrowserAssets.DEFAULTS.wisp` is the unkernel development endpoint |
+| `tunnel` | Optional explicit Bore domain for a single `wisp` URL |
 
 Any asset may be replaced by a URL, a `Blob`, bytes, or `{ url, sha256 }`, and `sdk` by
 the module itself. Serve `ffl.com` with the rest of the package (a bundler that copies
-package assets, or the package directory itself). Use your own Wisp server in
-production. The page must be cross-origin isolated:
+package assets, or the package directory itself). Use trusted, restricted Wisp servers that permit the application origin in production. The page must be cross-origin isolated:
 
 ```
 Cross-Origin-Opener-Policy: same-origin
@@ -265,7 +280,7 @@ Cross-Origin-Embedder-Policy: require-corp
 
 To try the published SDK from a checkout, run `node scripts/serve.js` and open
 `http://localhost:8080/docs/` in Chrome or Edge. The playground checks JSPI and
-cross-origin isolation before starting the runtime. For GitHub Pages, select **Settings → Pages → Deploy from a branch → main → /docs**. Set `PUBLIC_WISP` in `docs/config.js` to a trusted production Wisp v1 server allowing `https://nuwainfo.github.io`, or enter an endpoint in the playground's Network settings. The unkernel development Wisp is used only on localhost. The scoped service worker adds COOP/COEP to the Pages navigation and reloads once.
+cross-origin isolation before starting the runtime. For GitHub Pages, select **Settings → Pages → Deploy from a branch → main → /docs**. Set `PUBLIC_TUNNELS` in `docs/config.js` to a trusted Bore candidate list, or leave it `null` to use discovery. Enter a specific Wisp endpoint in Network settings to override discovery; `wisp.<domain>` automatically pins Bore to the same node. Publish the matching npm SDK version before deploying the GitHub Pages changes. The scoped service worker adds COOP/COEP to the Pages navigation and reloads once.
 
 ### Streaming a URL
 
@@ -302,7 +317,7 @@ npm pack
 The test groups are kept separate because the real, packaging and browser suites execute
 the bundled APE. `test:browser` drives headless Chrome or Edge (or `FFL_TEST_BROWSER`)
 against the public unkernel assets, and a Node.js FFL receiver downloads what the page
-shares.
+shares. The local relay-selection browser tests use real HTTP/WebSocket connections with controlled Wisp handshakes. For full paired relay acceptance tests, configure `FFL_TEST_TUNNELS` (JSON candidate list) and `FFL_TEST_TUNNELS_API` (real discovery URL), then run `npm run test:browser`. Those tests transfer actual bytes through the selected Bore, and are skipped when the corresponding environment setting is absent.
 
 ## Updating the generated binding
 

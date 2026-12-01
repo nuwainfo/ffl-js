@@ -64,10 +64,10 @@
         <label><input id="relay" type="checkbox"> Force HTTP relay</label>
       </div>
       <details id="advanced" class="advanced">
-        <summary>Network settings · Wisp endpoint</summary>
-        <label class="field" for="wisp" style="margin-top:10px">Trusted Wisp WebSocket URL</label>
+        <summary>Network settings · Automatic relay selection</summary>
+        <label class="field" for="wisp" style="margin-top:10px">Optional trusted Wisp WebSocket URL</label>
         <input class="textinput" id="wisp" type="url" placeholder="wss://your-wisp.example/">
-        <p class="hint">The guest uses Wisp for signaling and relay connectivity. The unkernel development endpoint only accepts its own site and localhost. Use a trusted Wisp v1 endpoint that permits this page's Origin.</p>
+        <p class="hint">Leave blank to select the fastest reachable Bore/Wisp pair. A canonical wisp.&lt;domain&gt; endpoint pins the guest to that Bore node. Use only trusted Wisp v1 endpoints that permit this page's Origin.</p>
       </details>
       <div class="action"><button id="share" class="btn primary" disabled>Create share link</button><button id="stop" class="btn" disabled>Stop</button></div>
       <p class="hint">The first share loads the FFL runtime (tens of MB); subsequent shares reuse the running guest while the network setting stays the same.</p>
@@ -108,7 +108,7 @@
       </details>
       <div class="notes">
         <div class="note"><strong>Permissions.</strong> Your application supplies a File, Blob, folder handle, or ReadableStream. The SDK never opens a file picker itself.</div>
-        <div class="note"><strong>Deployment.</strong> Use HTTPS (or localhost), a JSPI-capable browser, cross-origin isolation, and your own Wisp server. Serve the bundled ffl.com asset with the SDK. Set COOP: same-origin and COEP: require-corp on your host.</div>
+        <div class="note"><strong>Deployment.</strong> Use HTTPS (or localhost), a JSPI-capable browser, cross-origin isolation, and an accessible Bore/Wisp relay. Serve the bundled ffl.com asset with the SDK. Set COOP: same-origin and COEP: require-corp on your host.</div>
         <div class="note"><strong>Playlists.</strong> <a href="./remote_source.js">RemoteSource</a> is an example helper, not part of the published SDK. It converts supported playlists to a ReadableStream.</div>
       </div>
     </div>
@@ -117,26 +117,36 @@
 <footer class="footer"><span>FastFileLink · Apache-2.0 SDK · Browser sender demo</span><span><a href="https://github.com/nuwainfo/ffl-js#browser">Browser API docs</a> · <a href="https://github.com/nuwainfo/ffl">FFL Core</a></span></footer>
 </div>
 <script type="module">
-import { PUBLIC_WISP } from './config.js';
+import { PUBLIC_TUNNELS } from './config.js';
 import { RemoteSource } from './remote_source.js';
-const CDN = 'https://cdn.jsdelivr.net/npm/@nuwainfo/ffl-js@0.2.0/src/ffl/browser/index.js';
-const DEV_WISP = 'wss://wisp.unkernel.dev:6680/';
-const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const CDN = 'https://cdn.jsdelivr.net/npm/@nuwainfo/ffl-js@0.3.0/src/ffl/browser/index.js';
+const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const SDK_URL = local ? new URL('../src/ffl/browser/index.js', location.href).href : CDN;
 const $ = id => document.getElementById(id);
 const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','transport','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
-let mode='local', source=null, client=null, clientWisp=null, run=null, supported=false;
-el.wisp.value=new URLSearchParams(location.search).get('wisp') || PUBLIC_WISP || (local?DEV_WISP:'');
-if(!el.wisp.value) el.advanced.open=true;
+let mode='local', source=null, client=null, clientNetworkKey=null, run=null, supported=false;
+el.wisp.value = new URLSearchParams(location.search).get('wisp') ?? '';
+if (el.wisp.value) {
+  el.advanced.open = true;
+}
 function status(text, state='idle', detail=''){el.status.textContent=text;el.dot.className='dot '+state;el.detail.textContent=detail;}
 function warning(text){el.problem.textContent=text;el.problem.hidden=!text;}
 function bytes(n){if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KiB';if(n<1073741824)return (n/1048576).toFixed(1)+' MiB';return (n/1073741824).toFixed(2)+' GiB';}
-function wispURL(){const raw=el.wisp.value.trim();if(!raw)throw new Error('Set a trusted Wisp endpoint in Network settings.');const url=new URL(raw);if(url.protocol!=='wss:' && !(local&&url.protocol==='ws:'))throw new Error('Use wss:// for the Wisp endpoint.');if(url.username||url.password||url.hash)throw new Error('Do not put credentials or fragments in a Wisp URL.');return url.href;}
-function update(){
-  let networkOK=false;try{wispURL();networkOK=true;}catch{}
-  el.share.disabled=!supported||!!run||!networkOK||(mode==='local'?!source:!el.address.value.trim());
-  el.stop.disabled=!run||!!run.stopped;
-  for(const control of [el.localTab,el.remoteTab,el.pickFiles,el.pickFolder,el.address,el.sampleSmall,el.sampleVideo,el.e2ee,el.relay,el.wisp])control.disabled=!!run;
-  if(!run&&supported&&!networkOK)status('Network configuration required','idle','Enter a trusted Wisp endpoint to enable sharing.');
+function networkOptions() {
+  const wisp = el.wisp.value.trim();
+  if (wisp) {
+    return { wisp };
+  }
+
+  return PUBLIC_TUNNELS === null ? {} : { tunnels: PUBLIC_TUNNELS };
+}
+function update() {
+  el.share.disabled = !supported || !!run || (mode === 'local' ? !source : !el.address.value.trim());
+  el.stop.disabled = !run || !!run.stopped;
+  for (const control of [el.localTab, el.remoteTab, el.pickFiles, el.pickFolder, el.address,
+    el.sampleSmall, el.sampleVideo, el.e2ee, el.relay, el.wisp]) {
+    control.disabled = !!run;
+  }
 }
 function select(value,label){if(run)return;source=value;el.selection.textContent=label;update();}
 function selectFiles(list){if(!list.length)return;select(Array.from(list),list.length===1?list[0].name:list.length+' files · '+bytes(Array.from(list).reduce((n,f)=>n+f.size,0)));}
@@ -155,32 +165,63 @@ el.address.oninput=update;el.wisp.oninput=update;
 el.sampleSmall.onclick=()=>{setAddress(new URL('./sample.m3u',location.href).href);showCode('playlist');};
 el.sampleVideo.onclick=()=>{setAddress('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8');showCode('playlist');};
 const snippets={
-file:"// Run from a user action; the app owns file access.\nimport { createFFL } from '@nuwainfo/ffl-js/browser';\n\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();\nconst session = await ffl.share(file, { e2ee: true });\n\nconsole.log(session.link);\nsession.on('progress', ({ data }) => console.log(data));\nawait session.wait();\nawait ffl.close();",
-folder:"import { createFFL } from '@nuwainfo/ffl-js/browser';\n\n// Call the picker in a click handler, before booting.\nconst folder = await showDirectoryPicker({ mode: 'read' });\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst session = await ffl.share(folder, { e2ee: true });\n\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();",
-stream:"import { createFFL } from '@nuwainfo/ffl-js/browser';\n\nconst response = await fetch(FILE_URL); // CORS required\nif (!response.ok || !response.body) throw new Error('Fetch failed');\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst session = await ffl.shareStream(response.body, {\n  name: 'download.bin', e2ee: true\n});\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();"
+file:"// Run from a user action; the app owns file access.\nimport { createFFL } from '@nuwainfo/ffl-js/browser';\n\nconst ffl = await createFFL();\nconst [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();\nconst session = await ffl.share(file, { e2ee: true });\n\nconsole.log(session.link);\nsession.on('progress', ({ data }) => console.log(data));\nawait session.wait();\nawait ffl.close();",
+folder:"import { createFFL } from '@nuwainfo/ffl-js/browser';\n\n// Call the picker in a click handler, before booting.\nconst folder = await showDirectoryPicker({ mode: 'read' });\nconst ffl = await createFFL();\nconst session = await ffl.share(folder, { e2ee: true });\n\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();",
+stream:"import { createFFL } from '@nuwainfo/ffl-js/browser';\n\nconst response = await fetch(FILE_URL); // CORS required\nif (!response.ok || !response.body) throw new Error('Fetch failed');\nconst ffl = await createFFL();\nconst session = await ffl.shareStream(response.body, {\n  name: 'download.bin', e2ee: true\n});\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();"
 };
 // File picker must run before the long boot, while user activation is valid.
-snippets.file=snippets.file.replace("const ffl = await createFFL({ wisp: WISP_URL });\nconst [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();","const [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();\nconst ffl = await createFFL({ wisp: WISP_URL });");
-snippets.playlist="import { createFFL } from '@nuwainfo/ffl-js/browser';\n// Copy remote_source.js from this example into your project.\nimport { RemoteSource } from './remote_source.js';\n\nconst ffl = await createFFL({ wisp: WISP_URL });\nconst source = await RemoteSource.open(PLAYLIST_URL);\nconst session = await ffl.shareStream(source.stream, {\n  name: source.name, e2ee: true\n});\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();";
-function showCode(which){for(const [key,id] of [['file','codeFile'],['folder','codeFolder'],['stream','codeStream'],['playlist','codePlaylist']])el[id].setAttribute('aria-pressed',String(key===which));el.codeLabel.textContent='JavaScript · '+({file:'File sharing',folder:'Folder sharing',stream:'Streaming a URL',playlist:'Streaming a playlist'}[which]);el.code.textContent=snippets[which].replace("import { createFFL } from '@nuwainfo/ffl-js/browser';","import { createFFL } from '@nuwainfo/ffl-js/browser';\nconst WISP_URL = 'wss://your-wisp.example/';"+(which==='stream'?"\nconst FILE_URL = 'https://example.com/file.bin';":which==='playlist'?"\nconst PLAYLIST_URL = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';":""));}
+snippets.file=snippets.file.replace("const ffl = await createFFL();\nconst [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();","const [handle] = await showOpenFilePicker();\nconst file = await handle.getFile();\nconst ffl = await createFFL();");
+snippets.playlist="import { createFFL } from '@nuwainfo/ffl-js/browser';\n// Copy remote_source.js from this example into your project.\nimport { RemoteSource } from './remote_source.js';\n\nconst ffl = await createFFL();\nconst source = await RemoteSource.open(PLAYLIST_URL);\nconst session = await ffl.shareStream(source.stream, {\n  name: source.name, e2ee: true\n});\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();";
+function showCode(which){for(const [key,id] of [['file','codeFile'],['folder','codeFolder'],['stream','codeStream'],['playlist','codePlaylist']])el[id].setAttribute('aria-pressed',String(key===which));el.codeLabel.textContent='JavaScript · '+({file:'File sharing',folder:'Folder sharing',stream:'Streaming a URL',playlist:'Streaming a playlist'}[which]);el.code.textContent=snippets[which].replace("import { createFFL } from '@nuwainfo/ffl-js/browser';","import { createFFL } from '@nuwainfo/ffl-js/browser';"+(which==='stream'?"\nconst FILE_URL = 'https://example.com/file.bin';":which==='playlist'?"\nconst PLAYLIST_URL = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';":""));}
 el.codeFile.onclick=()=>showCode('file');el.codeFolder.onclick=()=>showCode('folder');el.codeStream.onclick=()=>showCode('stream');el.codePlaylist.onclick=()=>showCode('playlist');showCode('file');
-el.cdnCode.textContent="import { createFFL } from\n  '"+CDN+"';\n\nconst ffl = await createFFL({ wisp: 'wss://your-wisp.example/' });";
+el.cdnCode.textContent="import { createFFL } from\n  '"+CDN+"';\n\nconst ffl = await createFFL();";
 async function copy(button,text){try{await navigator.clipboard.writeText(text);const prev=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=prev,1400);}catch{status('Could not copy','error','Select and copy the text manually.');}}
 el.copyInstall.onclick=()=>copy(el.copyInstall,el.installCode.textContent);
 el.copyCode.onclick=()=>copy(el.copyCode,el.code.textContent);
 el.copyCDN.onclick=()=>copy(el.copyCDN,el.cdnCode.textContent);
 el.copyLink.onclick=()=>copy(el.copyLink,el.link.value);
 function showProgress(data){const n=Number(data.bytesTransferred??0), total=Number(data.totalBytes??0);el.progressBox.hidden=false;if(total>0){el.progress.max=total;el.progress.value=Math.min(n,total);}else el.progress.removeAttribute('value');el.progressText.textContent=bytes(n)+(total>0?' / '+bytes(total):' sent')+(Number(data.speed)>0?' · '+bytes(Number(data.speed))+'/s':'');}
-async function ensureClient(wisp,job){if(client&&clientWisp!==wisp){await client.close();client=null;clientWisp=null;}if(!client){status('Loading the FFL runtime…','active','First load may take a moment.');const {createFFL}=await import(CDN);if(job.stopped)throw new DOMException('Stopped','AbortError');const fresh=await createFFL({wisp,signal:job.abort.signal});if(job.stopped){await fresh.close();throw new DOMException('Stopped','AbortError');}client=fresh;clientWisp=wisp;client.onTransport(({transport})=>{if(run&&!run.stopped)el.transport.textContent=transport;});}return client;}
+async function ensureClient(network, job) {
+  const key = JSON.stringify(network);
+  if (client && clientNetworkKey !== key) {
+    await client.close();
+    client = null;
+    clientNetworkKey = null;
+  }
+  if (client) {
+    return client;
+  }
+
+  status('Selecting a relay and loading the FFL runtime…', 'active', 'First load may take a moment.');
+  const { createFFL } = await import(SDK_URL);
+  job.abort.signal.throwIfAborted();
+  const fresh = await createFFL({ ...network, signal: job.abort.signal });
+  if (job.stopped) {
+    await fresh.close();
+    throw new DOMException('Stopped', 'AbortError');
+  }
+
+  client = fresh;
+  clientNetworkKey = key;
+  client.onTransport(({ transport }) => {
+    if (run && !run.stopped) {
+      el.transport.textContent = transport;
+    }
+  });
+
+  return client;
+}
 async function start(){
   if(run||!supported)return;
-  let wisp;try{wisp=wispURL();}catch(e){status('Network configuration required','error',e.message);return;}
+  const network = networkOptions();
   const job={abort:new AbortController(),session:null,stopped:false,failed:false};
   run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
   try{
-    const ffl=await ensureClient(wisp,job);if(job.stopped)return;
+    const ffl=await ensureClient(network,job);if(job.stopped)return;
     const opts={e2ee:el.e2ee.checked,forceRelay:el.relay.checked};
-    status('Creating the share…','active');
+    status('Creating the share…', 'active', ffl.relay
+      ? `Bore: ${ffl.relay.domain} · Wisp ${Math.round(ffl.relay.latencyMs)} ms`
+      : 'Explicit Wisp endpoint');
     if(mode==='remote'){
       const address=new URL(el.address.value,location.href);
       if(!['https:','http:'].includes(address.protocol))throw new Error('Enter an HTTP(S) URL.');
@@ -204,7 +245,7 @@ async function start(){
   finally{if(job.stopped)status('Share stopped','idle');el.linkBox.hidden=true;el.link.value='';run=null;update();}
 }
 el.share.onclick=start;
-el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientWisp=null;await old.close();}}catch(e){el.detail.textContent=e.message;}};
+el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){el.detail.textContent=e.message;}};
 async function bootstrap(){
   if(typeof WebAssembly.Suspending!=='function'){warning('This browser does not support JSPI. Open the playground in Chrome or Edge 137 or later.');return;}
   if(!globalThis.isSecureContext){warning('Open this page over HTTPS or localhost.');return;}

@@ -38,6 +38,10 @@ export class BrowserFFLClient extends FFLClientBase {
     return this._guest.vm;
   }
 
+  get relay() {
+    return this._guest.relay;
+  }
+
   _createEventChannel(forwardURL, eventHistoryLimit) {
     return GuestHookEventChannel.create(
       this._guest.host,
@@ -63,7 +67,12 @@ export class BrowserFFLClient extends FFLClientBase {
 
   // The guest is new on every page load, so no tunnel preference is stored.
   _completeShareParameters(parameters) {
-    return { ...parameters, preferredTunnel: parameters.preferredTunnel ?? 'default' };
+    const preferredTunnel = parameters.preferredTunnel ?? 'default';
+    if (this.relay !== null && preferredTunnel !== 'default') {
+      throw new Error('A paired Bore/Wisp session requires the default tunnel preference');
+    }
+
+    return { ...parameters, preferredTunnel };
   }
 
   // `listener` receives { transport, bytesSent } once a WebRTC route is chosen:

@@ -19,6 +19,7 @@ import { BrowserAssets } from './assets.js';
 import { SourceTreeFs } from './filesystem.js';
 import { UnkernelAPEHost } from './host.js';
 import { BrowserSenderBridge } from './rtc_bridge.js';
+import { RelaySelection } from './relay_selection.js';
 
 // The unkernel Linux guest FFL runs in: it boots the VM, installs ffl.com,
 // serves FFL's browser WebRTC backend, and mounts share sources.
@@ -27,7 +28,7 @@ export class FFLGuest {
 
   static SHARE_ROOT = '/share';
 
-  static _environment(bridgeToken) {
+  static _environment(bridgeToken, relay) {
     return {
       STATIC_SERVER: 'https://fastfilelink.com',
       HOME: '/root',
@@ -39,6 +40,10 @@ export class FFLGuest {
       FFL_RTC_BRIDGE_TOKEN: bridgeToken,
       // One encrypted transfer chunk must fit one DataChannel message.
       TRANSFER_CHUNK_SIZE: '49152',
+      ...(relay === null ? {} : {
+        FFL_TUNNEL_DOMAIN: relay.domain,
+        BUILTIN_TUNNELS: relay.domain,
+      }),
     };
   }
 
@@ -88,7 +93,10 @@ export class FFLGuest {
   // Every option has a default; see BrowserAssets.DEFAULTS. Each asset may be
   // a URL, a Blob, bytes, or { url, sha256 }; `sdk` may also be the module.
   static async boot({
-    wisp = BrowserAssets.DEFAULTS.wisp,
+    wisp,
+    tunnel,
+    tunnels,
+    tunnelsAPI,
     sdk = BrowserAssets.DEFAULTS.sdk,
     kernel = BrowserAssets.DEFAULTS.kernel,
     distro = BrowserAssets.DEFAULTS.distro,
@@ -103,6 +111,8 @@ export class FFLGuest {
       throw new Error(`This browser cannot run FFL: ${support.problems.join('; ')}`);
     }
 
+    const network = await RelaySelection.resolve({ wisp, tunnel, tunnels, tunnelsAPI, signal, onLog });
+
     const [kernelBytes, distroBytes, fflBytes] = await Promise.all([
       BrowserAssets.loadBytes(kernel, 'unkernel kernel', signal),
       BrowserAssets.loadBytes(distro, 'Alpine image', signal),
@@ -115,7 +125,7 @@ export class FFLGuest {
       memoryMiB,
       cpus: 1,
       worker: false,
-      net: sdkModule.wispBackend(wisp),
+      net: sdkModule.wispBackend(network.wisp),
       signal: signal ?? undefined,
       log: onLog,
     });
@@ -127,22 +137,27 @@ export class FFLGuest {
       throw error;
     }
 
-    return new FFLGuest(vm, onLog);
+    return new FFLGuest(vm, onLog, network.relay);
   }
 
-  constructor(vm, log) {
+  constructor(vm, log, relay = null) {
     this.vm = vm;
     this.log = log;
+    this._relay = relay;
     this._transportListeners = new Set();
     this._bridge = new BrowserSenderBridge(vm, {
       onTransport: (transport) => this._notifyTransport(transport),
       onLog: log,
     });
     this.host = new UnkernelAPEHost(vm, FFLGuest.BINARY_PATH, {
-      environment: FFLGuest._environment(this._bridge.token),
+      environment: FFLGuest._environment(this._bridge.token, this._relay),
       log,
     });
     this._mountCount = 0;
+  }
+
+  get relay() {
+    return this._relay;
   }
 
   _notifyTransport(transport) {
