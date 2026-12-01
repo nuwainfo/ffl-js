@@ -76,6 +76,7 @@
       <div class="statusline"><span id="dot" class="dot"></span><span id="status" role="status">Ready when you are</span></div>
       <div id="progressBox" class="progress" hidden><progress id="progress"></progress><p id="progressText" class="muted"></p></div>
       <p id="sourceProgress" class="muted"></p>
+      <p id="relayInfo" class="muted" aria-live="polite"></p>
       <p id="transport" class="route"></p>
       <div id="linkBox" hidden>
         <label for="link" class="field" style="margin-top:13px">Your share link</label>
@@ -88,10 +89,10 @@
   <section class="panel" aria-labelledby="sdk-title">
     <div class="pad">
       <div class="label">02 / Build with it</div><h2 id="sdk-title">A few lines of JavaScript.</h2>
-      <p class="muted">This playground imports the published npm package, not the repository's SDK source. Use the same API in your own application.</p>
+      <p class="muted">This playground runs a pinned, tested SDK revision. The automatic relay API is planned for npm 0.3.0; the CDN example below uses the same revision as the playground.</p>
       <div class="codeblock">
         <div class="codehead"><span>Install · npm</span><button id="copyInstall">Copy</button></div>
-        <pre id="installCode">npm install @nuwainfo/ffl-js@0.2.0</pre>
+        <pre id="installCode">npm install @nuwainfo/ffl-js@0.3.0 (after release)</pre>
       </div>
       <div class="tabs" role="group" aria-label="Code examples">
         <button class="tab" id="codeFile" aria-pressed="true">File</button>
@@ -117,13 +118,13 @@
 <footer class="footer"><span>FastFileLink · Apache-2.0 SDK · Browser sender demo</span><span><a href="https://github.com/nuwainfo/ffl-js#browser">Browser API docs</a> · <a href="https://github.com/nuwainfo/ffl">FFL Core</a></span></footer>
 </div>
 <script type="module">
-import { PUBLIC_TUNNELS } from './config.js';
+import { PUBLIC_SDK, PUBLIC_TUNNELS } from './config.js';
 import { RemoteSource } from './remote_source.js';
-const CDN = 'https://cdn.jsdelivr.net/npm/@nuwainfo/ffl-js@0.3.0/src/ffl/browser/index.js';
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-const SDK_URL = local ? new URL('../src/ffl/browser/index.js', location.href).href : CDN;
+const localSDK = local && new URLSearchParams(location.search).get('sdk') === 'local';
+const SDK_URL = localSDK ? new URL('../src/ffl/browser/index.js', location.href).href : PUBLIC_SDK.url;
 const $ = id => document.getElementById(id);
-const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','transport','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
+const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','relayInfo','transport','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
 let mode='local', source=null, client=null, clientNetworkKey=null, run=null, supported=false;
 el.wisp.value = new URLSearchParams(location.search).get('wisp') ?? '';
 if (el.wisp.value) {
@@ -174,7 +175,7 @@ snippets.file=snippets.file.replace("const ffl = await createFFL();\nconst [hand
 snippets.playlist="import { createFFL } from '@nuwainfo/ffl-js/browser';\n// Copy remote_source.js from this example into your project.\nimport { RemoteSource } from './remote_source.js';\n\nconst ffl = await createFFL();\nconst source = await RemoteSource.open(PLAYLIST_URL);\nconst session = await ffl.shareStream(source.stream, {\n  name: source.name, e2ee: true\n});\nconsole.log(session.link);\nawait session.wait();\nawait ffl.close();";
 function showCode(which){for(const [key,id] of [['file','codeFile'],['folder','codeFolder'],['stream','codeStream'],['playlist','codePlaylist']])el[id].setAttribute('aria-pressed',String(key===which));el.codeLabel.textContent='JavaScript · '+({file:'File sharing',folder:'Folder sharing',stream:'Streaming a URL',playlist:'Streaming a playlist'}[which]);el.code.textContent=snippets[which].replace("import { createFFL } from '@nuwainfo/ffl-js/browser';","import { createFFL } from '@nuwainfo/ffl-js/browser';"+(which==='stream'?"\nconst FILE_URL = 'https://example.com/file.bin';":which==='playlist'?"\nconst PLAYLIST_URL = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';":""));}
 el.codeFile.onclick=()=>showCode('file');el.codeFolder.onclick=()=>showCode('folder');el.codeStream.onclick=()=>showCode('stream');el.codePlaylist.onclick=()=>showCode('playlist');showCode('file');
-el.cdnCode.textContent="import { createFFL } from\n  '"+CDN+"';\n\nconst ffl = await createFFL();";
+el.cdnCode.textContent = `import { BrowserAssets, createFFL } from\n  '${PUBLIC_SDK.url}';\n\nconst ffl = await createFFL({\n  ffl: { url: '${PUBLIC_SDK.ffl}',\n    sha256: BrowserAssets.DEFAULTS.ffl.sha256 }\n});`;
 async function copy(button,text){try{await navigator.clipboard.writeText(text);const prev=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=prev,1400);}catch{status('Could not copy','error','Select and copy the text manually.');}}
 el.copyInstall.onclick=()=>copy(el.copyInstall,el.installCode.textContent);
 el.copyCode.onclick=()=>copy(el.copyCode,el.code.textContent);
@@ -193,9 +194,13 @@ async function ensureClient(network, job) {
   }
 
   status('Selecting a relay and loading the FFL runtime…', 'active', 'First load may take a moment.');
-  const { createFFL } = await import(SDK_URL);
+  const { BrowserAssets, createFFL } = await import(SDK_URL);
   job.abort.signal.throwIfAborted();
-  const fresh = await createFFL({ ...network, signal: job.abort.signal });
+
+  const assets = localSDK ? {} : {
+    ffl: { url: PUBLIC_SDK.ffl, sha256: BrowserAssets.DEFAULTS.ffl.sha256 },
+  };
+  const fresh = await createFFL({ ...network, ...assets, signal: job.abort.signal });
   if (job.stopped) {
     await fresh.close();
     throw new DOMException('Stopped', 'AbortError');
@@ -215,13 +220,14 @@ async function start(){
   if(run||!supported)return;
   const network = networkOptions();
   const job={abort:new AbortController(),session:null,stopped:false,failed:false};
-  run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
+  run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
   try{
     const ffl=await ensureClient(network,job);if(job.stopped)return;
     const opts={e2ee:el.e2ee.checked,forceRelay:el.relay.checked};
-    status('Creating the share…', 'active', ffl.relay
+    el.relayInfo.textContent = ffl.relay
       ? `Bore: ${ffl.relay.domain} · Wisp ${Math.round(ffl.relay.latencyMs)} ms`
-      : 'Explicit Wisp endpoint');
+      : 'Explicit Wisp endpoint';
+    status('Creating the share…', 'active');
     if(mode==='remote'){
       const address=new URL(el.address.value,location.href);
       if(!['https:','http:'].includes(address.protocol))throw new Error('Enter an HTTP(S) URL.');

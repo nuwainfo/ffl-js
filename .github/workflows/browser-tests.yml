@@ -91,3 +91,21 @@ jobs:
             console.log('Bore entries:', entries.filter((entry) => entry?.type === 'bore').length);
           }
           NODE
+
+  playground:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require a real browser
+        run: |
+          browser="$(command -v google-chrome || command -v chromium)"
+          test -x "$browser"
+          "$browser" --version
+          echo "FFL_TEST_BROWSER=$browser" >> "$GITHUB_ENV"
+      - name: Open the Playground and share using its pinned public SDK
+        run: node --test tests/browser/playground.test.js

@@ -227,7 +227,7 @@ export class BrowserPage {
 export class BrowserShareFlow {
   static EXPECTED_EVENTS = ['/share/available', '/transfer/complete'];
 
-  static async _download(link, expected) {
+  static async download(link, expected) {
     let transferMode = null;
 
     await withTestDirectory(async (directory) => {
@@ -274,7 +274,7 @@ export class BrowserShareFlow {
       const started = await page.evaluate(`shareProbe.${startCall(server.origin)}`);
       assert.match(started.link, /^https:\/\//, 'The page should get an FFL share link');
 
-      const transferMode = await BrowserShareFlow._download(started.link, expected);
+      const transferMode = await BrowserShareFlow.download(started.link, expected);
       const finished = await page.evaluate('shareProbe.finish()');
 
       assert.equal(finished.returnCode, 0, 'FFL in the page should exit cleanly after the download');

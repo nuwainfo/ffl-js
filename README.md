@@ -212,7 +212,7 @@ const result = await raw(['download', '--help']);
 
 ## Browser
 
-[Open the browser playground](https://nuwainfo.github.io/ffl-js/) (GitHub Pages, once enabled). It uses the published npm SDK and includes file/folder sharing, URL streaming, sample playlists, transfer status, and copyable integration examples. A reachable Bore/Wisp relay that allows the page origin is required.
+[Open the browser playground](https://nuwainfo.github.io/ffl-js/) (GitHub Pages, once enabled). It uses a pinned SDK revision and includes file/folder sharing, URL streaming, sample playlists, transfer status, and copyable integration examples. A reachable Bore/Wisp relay that allows the page origin is required.
 
 `@nuwainfo/ffl-js/browser` runs the same `ffl.com` in the page and shares what the page
 can already read: a `File`, a `FileList` (from `<input webkitdirectory>` it keeps the
@@ -278,9 +278,9 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-To try the published SDK from a checkout, run `node scripts/serve.js` and open
-`http://localhost:8080/docs/` in Chrome or Edge. The playground checks JSPI and
-cross-origin isolation before starting the runtime. For GitHub Pages, select **Settings → Pages → Deploy from a branch → main → /docs**. Set `PUBLIC_TUNNELS` in `docs/config.js` to a trusted Bore candidate list, or leave it `null` to use discovery. Enter a specific Wisp endpoint in Network settings to override discovery; `wisp.<domain>` automatically pins Bore to the same node. Publish the matching npm SDK version before deploying the GitHub Pages changes. The scoped service worker adds COOP/COEP to the Pages navigation and reloads once.
+To try the deployed SDK from a checkout, run `node scripts/serve.js` and open
+`http://localhost:8080/docs/` in Chrome or Edge. Add `?sdk=local` to use the local SDK source during development. The playground checks JSPI and
+cross-origin isolation before starting the runtime. For GitHub Pages, select **Settings → Pages → Deploy from a branch → main → /docs**. Set `PUBLIC_TUNNELS` in `docs/config.js` to a trusted Bore candidate list, or leave it `null` to use discovery. Enter a specific Wisp endpoint in Network settings to override discovery; `wisp.<domain>` automatically pins Bore to the same node. Until npm 0.3.0 is published, the playground pins the tested Git revision in `PUBLIC_SDK` and loads the matching hash-verified APE from raw GitHub. After publishing, update both URLs in `docs/config.js` to the immutable npm version. The scoped service worker adds COOP/COEP to the Pages navigation and reloads once.
 
 ### Streaming a URL
 
