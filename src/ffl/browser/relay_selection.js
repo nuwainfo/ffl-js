@@ -30,11 +30,13 @@ export class RelayNode {
   static from(candidate) {
     const { domain, wisp } = typeof candidate === 'string' ? { domain: candidate } : candidate;
     const name = this.validateDomain(domain);
+    const endpoint = this.validateWispURL(wisp ?? `wss://wisp.${name}/`);
+    const inferredDomain = this.inferDomain(endpoint);
+    if (inferredDomain !== null && inferredDomain !== name) {
+      throw new TypeError(`Wisp endpoint does not match Bore domain ${name}`);
+    }
 
-    return Object.freeze({
-      domain: name,
-      wisp: this.validateWispURL(wisp ?? `wss://wisp.${name}/`),
-    });
+    return Object.freeze({ domain: name, wisp: endpoint });
   }
 
   static inferDomain(wisp) {
@@ -86,6 +88,7 @@ class WispProbe {
 
   static run(node, signal) {
     signal.throwIfAborted();
+
     const started = performance.now();
     const timeout = AbortSignal.timeout(this.TIMEOUT_MS);
     const probeSignal = AbortSignal.any([signal, timeout]);
@@ -143,8 +146,9 @@ export class RelaySelection {
           throw error;
         }
       }));
+
       raceSignal.throwIfAborted();
-      onLog(`Selected Bore ${selected.domain} via ${selected.wisp} (${Math.round(selected.latencyMs)} ms)`);
+      onLog(`Selected Bore ${selected.domain} (${Math.round(selected.latencyMs)} ms Wisp handshake)`);
       return { wisp: selected.wisp, relay: selected };
     } catch (error) {
       raceSignal.throwIfAborted();
@@ -156,6 +160,7 @@ export class RelaySelection {
 
   static async resolve({ tunnels, tunnelsAPI, wisp, tunnel, signal = null, onLog = () => {} }) {
     signal?.throwIfAborted();
+
     if ((tunnels !== undefined && tunnelsAPI !== undefined)
         || (wisp !== undefined && (tunnels !== undefined || tunnelsAPI !== undefined))
         || (tunnel !== undefined && wisp === undefined)) {

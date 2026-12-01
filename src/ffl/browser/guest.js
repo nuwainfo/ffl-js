@@ -90,8 +90,8 @@ export class FFLGuest {
     }
   }
 
-  // Every option has a default; see BrowserAssets.DEFAULTS. Each asset may be
-  // a URL, a Blob, bytes, or { url, sha256 }; `sdk` may also be the module.
+  // Runtime assets have defaults in BrowserAssets.DEFAULTS. RelaySelection owns
+  // network discovery and pairing; `sdk` may also be the module itself.
   static async boot({
     wisp,
     tunnel,

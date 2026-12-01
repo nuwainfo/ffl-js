@@ -74,6 +74,7 @@ export class RelayFixture {
     if (request.url === '/invalid/') {
       frame[3] = 1;
     }
+
     const delays = { '/slow/': 1000, '/fast/': 100, '/invalid/': 10, '/web/': 0 };
     const timer = setTimeout(() => socket.write(frame), delays[request.url] ?? 1000);
 

@@ -32,10 +32,16 @@ class RelaySelectionFlow {
     this.fixture = fixture;
   }
 
-  async select(options) {
+  async select(options, cancel = false) {
     return this.page.evaluate(`(async () => {
       const { RelaySelection } = await import('/src/ffl/browser/relay_selection.js');
-      return RelaySelection.resolve(${JSON.stringify(options)});
+      const controller = new AbortController();
+      const selection = RelaySelection.resolve({ ...${JSON.stringify(options)}, signal: controller.signal });
+      if (${cancel}) {
+        controller.abort();
+      }
+
+      return selection;
     })()`);
   }
 
@@ -43,6 +49,7 @@ class RelaySelectionFlow {
     const fastest = this.fixture.candidates[2];
     assert.equal(result.wisp, fastest.wisp, 'Use the fastest valid Wisp handshake');
     assert.equal(result.relay.domain, fastest.domain, 'Pin Bore to the winning Wisp node');
+
     assert.ok(result.relay.latencyMs >= 0, 'Report the observed handshake time');
   }
 }
@@ -66,5 +73,12 @@ test('a browser reports failure when no configured node speaks Wisp v1', RelaySe
   await RelaySelectionFlow.run(context, async (flow) => {
     await assert.rejects(flow.select({ tunnels: [flow.fixture.candidates[1]] }),
       /No Bore\/Wisp candidate/, 'An HTTP upgrade alone must not count as a usable Wisp node');
+  });
+});
+
+test('a browser can cancel relay selection when the user stops booting', RelaySelectionFlow.OPTIONS, async (context) => {
+  await RelaySelectionFlow.run(context, async (flow) => {
+    await assert.rejects(flow.select({ tunnels: [flow.fixture.candidates[0]] }, true),
+      /AbortError|aborted/i, 'Cancellation should surface rather than select another relay');
   });
 });

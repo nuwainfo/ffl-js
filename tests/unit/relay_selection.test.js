@@ -25,3 +25,10 @@ test('an explicit candidate list cannot be mixed with remote discovery', async (
     tunnelsAPI: 'https://fastfilelink.com/api/tunnels',
   }), /Choose tunnel discovery/, 'Conflicting network configuration should fail before boot');
 });
+
+test('a canonical Wisp hostname cannot be paired with a different Bore node', () => {
+  assert.throws(() => RelayNode.from({
+    domain: '33.fastfilelink.com',
+    wisp: 'wss://wisp.81.fastfilelink.com/',
+  }), /does not match/, 'Reject contradictory Bore/Wisp configuration before probing');
+});
