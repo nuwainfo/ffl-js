@@ -67,6 +67,9 @@ jobs:
       - name: Share and download through a configured relay (WebRTC, HTTP, HLS)
         if: matrix.source == 'configured'
         run: node --test --test-concurrency=1 --test-name-pattern='a browser selects a configured Bore/Wisp pair|a page shares text over its own WebRTC|a page streams an HLS playlist' tests/browser/share.test.js
+      - name: Share with native browser configuration
+        if: matrix.source == 'configured'
+        run: node --test tests/browser/configuration.test.js
       - name: Discover a relay, share and download
         if: matrix.source == 'discovery'
         run: node --test --test-name-pattern='a browser discovers a Bore/Wisp pair' tests/browser/share.test.js

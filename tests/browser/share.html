@@ -20,11 +20,11 @@
           this.transports = [];
           this.client = null;
           this.session = null;
-          this.networkOptions = { wisp: BrowserAssets.DEFAULTS.wisp };
+          this.clientOptions = { wisp: BrowserAssets.DEFAULTS.wisp };
         }
 
         async _boot() {
-          this.client = await createFFL({ ...this.networkOptions, onLog: (message) => this.log.push(message) });
+          this.client = await createFFL({ ...this.clientOptions, onLog: (message) => this.log.push(message) });
           this.client.onTransport((route) => this.transports.push(route.transport));
         }
 

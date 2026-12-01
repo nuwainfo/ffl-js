@@ -44,7 +44,17 @@ export interface SelectedRelay {
   readonly latencyMs: number;
 }
 
+/** JSON content, using the native FFL configuration file's own schema. */
+export type JSONValue =
+  | null | boolean | number | string
+  | readonly JSONValue[]
+  | { readonly [key: string]: JSONValue };
+
+export type BrowserConfiguration = Readonly<Record<string, JSONValue>>;
+
 export interface BrowserFFLOptions {
+  /** Native JSON files installed in the isolated guest's ~/.fastfilelink before booting FFL. */
+  configuration?: BrowserConfiguration;
   /** Explicit Bore candidates; bypasses the discovery API. */
   tunnels?: readonly (string | RelayCandidate)[];
   /** Discovery endpoint; defaults to https://fastfilelink.com/api/tunnels. */

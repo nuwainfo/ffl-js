@@ -212,7 +212,7 @@ const result = await raw(['download', '--help']);
 
 ## Browser
 
-[Open the browser playground](https://nuwainfo.github.io/ffl-js/) (GitHub Pages, once enabled). It uses a pinned SDK revision and includes file/folder sharing, URL streaming, sample playlists, transfer status, and copyable integration examples. A reachable Bore/Wisp relay that allows the page origin is required.
+[Open the browser playground](https://nuwainfo.github.io/ffl-js/) (GitHub Pages, once enabled). It uses a pinned SDK revision and includes file/folder sharing, URL streaming, sample playlists, transfer status, and copyable integration examples. Network connectivity is selected automatically.
 
 `@nuwainfo/ffl-js/browser` runs the same `ffl.com` in the page and shares what the page
 can already read: a `File`, a `FileList` (from `<input webkitdirectory>` it keeps the
@@ -243,7 +243,43 @@ HTTP relay instead. Keep the page open while the link is used. `shareText()`,
 `shareBytes()` and `shareStream()` (a `ReadableStream`) work as in Node.js; `download()`
 and `keygen()` are Node.js only.
 
-`createFFL()` discovers Bore nodes from `https://fastfilelink.com/api/tunnels` before booting unkernel. It races Wisp v1 CONTINUE handshakes, closes losing probes, and pins the selected Bore domain and Wisp endpoint for that VM. The API must allow browser CORS and return a list (or `{ tunnels: [...] }`) of records with `domain` and `type: 'bore'`; an optional `wisp` URL overrides the derived `wss://wisp.<domain>/`. The production API contract and CORS must be verified before enabling discovery in a deployment.
+### Native JSON configuration
+
+Pass the contents of native FFL JSON configuration files to `createFFL()`.
+The filenames and contents use the Core's existing configuration schemas, without
+a separate JavaScript branding or ICE implementation.
+
+```js
+const ffl = await createFFL({
+  configuration: {
+    'brand.json': {
+      title: 'My Studio',
+      whiteLabelName: 'My Studio',
+      headerColor: '#172554',
+      headerTextColor: '#ffffff',
+      enhanceTextColor: '#2563eb',
+    },
+    'ice.json': {
+      ice_servers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
+    },
+  },
+});
+```
+
+Each key is a plain JSON filename (no directories or path traversal), and its
+value is JSON data, not a string containing serialized JSON. The files are
+copied into the isolated guest's `/root/.fastfilelink` before FFL starts and
+remain there for that client's lifetime; the host's filesystem is untouched.
+Creating another client creates a separate guest. This does not bypass Core
+feature, account or license checks. See the [white-label configuration wiki](https://github.com/nuwainfo/ffl/wiki/White-label-Configuration)
+for the native branding schema. Settings that require host OS integration,
+local external files, or unsupported addons may not work in the browser.
+Do not place long-lived secrets in publicly served JavaScript configuration.
+For the Playground, set `PUBLIC_CONFIGURATION` in `docs/config.js`.
+
+### Network settings (advanced)
+
+`createFFL()` discovers Bore nodes from `https://fastfilelink.com/api/tunnels` before booting unkernel. It races Wisp v1 CONTINUE handshakes, closes losing probes, and pins the selected Bore domain and Wisp endpoint for that VM. The API must allow browser CORS and return a list (or `{ tunnels: [...] }`) of records with `domain` and `type: 'bore'`; an optional `wisp` URL overrides the derived `wss://wisp.<domain>/`. The official API is public and supports browser CORS; custom discovery endpoints must do the same.
 
 ```js
 // Use an explicit candidate list instead of contacting the API.

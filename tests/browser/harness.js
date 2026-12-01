@@ -259,7 +259,7 @@ export class BrowserShareFlow {
   }
 
   // `startCall(origin)` returns the shareProbe call that starts the share.
-  static async run(executable, startCall, expected, networkOptions = null) {
+  static async run(executable, startCall, expected, clientOptions = null, inspectShare = null) {
     const server = await RepositoryServer.start();
     const browser = await HeadlessBrowser.launch(executable);
     let page = null;
@@ -267,12 +267,16 @@ export class BrowserShareFlow {
     try {
       page = await browser.openPage(`${server.origin}/tests/browser/share.html`);
       await page.waitFor('window.shareProbe');
-      if (networkOptions !== null) {
-        await page.evaluate(`shareProbe.networkOptions = ${JSON.stringify(networkOptions)}`);
+      if (clientOptions !== null) {
+        await page.evaluate(`shareProbe.clientOptions = ${JSON.stringify(clientOptions)}`);
       }
 
       const started = await page.evaluate(`shareProbe.${startCall(server.origin)}`);
       assert.match(started.link, /^https:\/\//, 'The page should get an FFL share link');
+
+      if (inspectShare !== null) {
+        await inspectShare(browser, page, started);
+      }
 
       const transferMode = await BrowserShareFlow.download(started.link, expected);
       const finished = await page.evaluate('shareProbe.finish()');

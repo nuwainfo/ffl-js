@@ -26,7 +26,7 @@
   <div class="eyebrow">FastFileLink · Browser SDK</div>
   <h1>Share directly from your browser.</h1>
   <p>Turn files, folders, or streams into a shareable HTTPS link. The same FFL engine runs inside your browser — no native installation required.</p>
-  <div class="pills"><span class="pill">Published SDK v0.2.0</span><span class="pill">WebRTC + relay fallback</span><span class="pill">E2EE available</span></div>
+  <div class="pills"><span class="pill">Browser SDK</span><span class="pill">Automatic connection</span><span class="pill">E2EE available</span></div>
 </section>
 <div id="problem" class="warning" role="alert" hidden></div>
 <main class="grid">
@@ -61,13 +61,16 @@
       </div>
       <div class="settings">
         <label><input id="e2ee" type="checkbox" checked> End-to-end encryption</label>
-        <label><input id="relay" type="checkbox"> Force HTTP relay</label>
       </div>
       <details id="advanced" class="advanced">
-        <summary>Network settings · Automatic relay selection</summary>
+        <summary>Network settings</summary>
+        <p><label><input id="relay" type="checkbox"> Force HTTP relay</label></p>
         <label class="field" for="wisp" style="margin-top:10px">Optional trusted Wisp WebSocket URL</label>
         <input class="textinput" id="wisp" type="url" placeholder="wss://your-wisp.example/">
         <p class="hint">Leave blank to select the fastest reachable Bore/Wisp pair. A canonical wisp.&lt;domain&gt; endpoint pins the guest to that Bore node. Use only trusted Wisp v1 endpoints that permit this page's Origin.</p>
+        <p id="relayInfo" class="muted" aria-live="polite"></p>
+        <p id="transport" class="route"></p>
+        <p id="networkDetail" class="muted message" aria-live="polite"></p>
       </details>
       <div class="action"><button id="share" class="btn primary" disabled>Create share link</button><button id="stop" class="btn" disabled>Stop</button></div>
       <p class="hint">The first share loads the FFL runtime (tens of MB); subsequent shares reuse the running guest while the network setting stays the same.</p>
@@ -76,8 +79,6 @@
       <div class="statusline"><span id="dot" class="dot"></span><span id="status" role="status">Ready when you are</span></div>
       <div id="progressBox" class="progress" hidden><progress id="progress"></progress><p id="progressText" class="muted"></p></div>
       <p id="sourceProgress" class="muted"></p>
-      <p id="relayInfo" class="muted" aria-live="polite"></p>
-      <p id="transport" class="route"></p>
       <div id="linkBox" hidden>
         <label for="link" class="field" style="margin-top:13px">Your share link</label>
         <div class="linkrow"><input id="link" class="textinput" readonly><button id="copyLink" class="btn">Copy</button></div>
@@ -89,7 +90,7 @@
   <section class="panel" aria-labelledby="sdk-title">
     <div class="pad">
       <div class="label">02 / Build with it</div><h2 id="sdk-title">A few lines of JavaScript.</h2>
-      <p class="muted">This playground runs a pinned, tested SDK revision. The automatic relay API is planned for npm 0.3.0; the CDN example below uses the same revision as the playground.</p>
+      <p class="muted">This playground runs a pinned, tested SDK revision. These features are planned for npm 0.3.0; the CDN example below uses the same revision as the playground.</p>
       <div class="codeblock">
         <div class="codehead"><span>Install · npm</span><button id="copyInstall">Copy</button></div>
         <pre id="installCode">npm install @nuwainfo/ffl-js@0.3.0</pre>
@@ -109,7 +110,7 @@
       </details>
       <div class="notes">
         <div class="note"><strong>Permissions.</strong> Your application supplies a File, Blob, folder handle, or ReadableStream. The SDK never opens a file picker itself.</div>
-        <div class="note"><strong>Deployment.</strong> Use HTTPS (or localhost), a JSPI-capable browser, cross-origin isolation, and an accessible Bore/Wisp relay. Serve the bundled ffl.com asset with the SDK. Set COOP: same-origin and COEP: require-corp on your host.</div>
+        <div class="note"><strong>Deployment.</strong> Use HTTPS (or localhost), a JSPI-capable browser, cross-origin isolation, and a network connection. Serve the bundled ffl.com asset with the SDK. Set COOP: same-origin and COEP: require-corp on your host.</div>
         <div class="note"><strong>Playlists.</strong> <a href="./remote_source.js">RemoteSource</a> is an example helper, not part of the published SDK. It converts supported playlists to a ReadableStream.</div>
       </div>
     </div>
@@ -118,13 +119,13 @@
 <footer class="footer"><span>FastFileLink · Apache-2.0 SDK · Browser sender demo</span><span><a href="https://github.com/nuwainfo/ffl-js#browser">Browser API docs</a> · <a href="https://github.com/nuwainfo/ffl">FFL Core</a></span></footer>
 </div>
 <script type="module">
-import { PUBLIC_SDK, PUBLIC_TUNNELS } from './config.js';
+import { PUBLIC_CONFIGURATION, PUBLIC_SDK, PUBLIC_TUNNELS } from './config.js';
 import { RemoteSource } from './remote_source.js';
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const localSDK = local && new URLSearchParams(location.search).get('sdk') === 'local';
 const SDK_URL = localSDK ? new URL('../src/ffl/browser/index.js', location.href).href : PUBLIC_SDK.url;
 const $ = id => document.getElementById(id);
-const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','relayInfo','transport','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
+const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','relayInfo','transport','networkDetail','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
 let mode='local', source=null, client=null, clientNetworkKey=null, run=null, supported=false;
 el.wisp.value = new URLSearchParams(location.search).get('wisp') ?? '';
 if (el.wisp.value) {
@@ -132,6 +133,10 @@ if (el.wisp.value) {
 }
 function status(text, state='idle', detail=''){el.status.textContent=text;el.dot.className='dot '+state;el.detail.textContent=detail;}
 function warning(text){el.problem.textContent=text;el.problem.hidden=!text;}
+function reportShareError(message, detail) {
+  el.networkDetail.textContent = String(detail);
+  status(message, 'error', 'Try again, or open Network settings for details.');
+}
 function bytes(n){if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KiB';if(n<1073741824)return (n/1048576).toFixed(1)+' MiB';return (n/1073741824).toFixed(2)+' GiB';}
 function networkOptions() {
   const wisp = el.wisp.value.trim();
@@ -193,14 +198,14 @@ async function ensureClient(network, job) {
     return client;
   }
 
-  status('Selecting a relay and loading the FFL runtime…', 'active', 'First load may take a moment.');
+  status('Preparing file sharing…', 'active', 'First load may take a moment.');
   const { BrowserAssets, createFFL } = await import(SDK_URL);
   job.abort.signal.throwIfAborted();
 
   const assets = localSDK ? {} : {
     ffl: { url: PUBLIC_SDK.ffl, sha256: BrowserAssets.DEFAULTS.ffl.sha256 },
   };
-  const fresh = await createFFL({ ...network, ...assets, signal: job.abort.signal });
+  const fresh = await createFFL({ ...network, ...assets, configuration: PUBLIC_CONFIGURATION, signal: job.abort.signal });
   if (job.stopped) {
     await fresh.close();
     throw new DOMException('Stopped', 'AbortError');
@@ -220,7 +225,7 @@ async function start(){
   if(run||!supported)return;
   const network = networkOptions();
   const job={abort:new AbortController(),session:null,stopped:false,failed:false};
-  run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
+  run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.networkDetail.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
   try{
     const ffl=await ensureClient(network,job);if(job.stopped)return;
     const opts={e2ee:el.e2ee.checked,forceRelay:el.relay.checked};
@@ -241,17 +246,22 @@ async function start(){
     session.on('started',()=>{if(!job.stopped)status('Recipient connected','active');});
     session.on('progress',({data})=>{if(!job.stopped){status('Transferring…','active');showProgress(data);if(data.connectionType==='http')el.transport.textContent='HTTP';}});
     session.on('completed',()=>{if(!job.stopped)status('Recipient completed the transfer','good');});
-    session.on('failed',({data})=>{job.failed=true;if(!job.stopped)status('Transfer reported an error','error',String(data?.message??data?.error??'See FFL status.'));});
+    session.on('failed', ({ data }) => {
+      job.failed = true;
+      if (!job.stopped) {
+        reportShareError('Transfer reported an error', data?.message ?? data?.error ?? 'See FFL status.');
+      }
+    });
     el.link.value=session.link;el.linkBox.hidden=false;
     if(opts.forceRelay)el.transport.textContent='HTTP relay requested';
     status('Link ready · waiting for recipient','active');
     await session.wait();
     if(!job.stopped&&!job.failed)status('Share finished','good','The session has ended.');
-  }catch(e){if(!job.stopped)status('Could not complete share','error',e?.message??String(e));}
+  }catch(e){if(!job.stopped)reportShareError('Could not complete share', e?.message ?? String(e));}
   finally{if(job.stopped)status('Share stopped','idle');el.linkBox.hidden=true;el.link.value='';run=null;update();}
 }
 el.share.onclick=start;
-el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){el.detail.textContent=e.message;}};
+el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){reportShareError('Could not stop the share', e.message);}};
 async function bootstrap(){
   if(typeof WebAssembly.Suspending!=='function'){warning('This browser does not support JSPI. Open the playground in Chrome or Edge 137 or later.');return;}
   if(!globalThis.isSecureContext){warning('Open this page over HTTPS or localhost.');return;}
