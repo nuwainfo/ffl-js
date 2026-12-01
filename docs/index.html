@@ -314,7 +314,6 @@ async function start(){
     session.on('progress',({data})=>{if(!job.stopped){status('Transferring…','active');showProgress(data);if(data.connectionType==='http')el.transport.textContent='HTTP';}});
     session.on('completed', () => {
       diagnostics.log('Event: transfer completed');
-      job.completed = true;
       if (!job.stopped) {
         status('Recipient completed the transfer', 'good');
       }
@@ -336,7 +335,7 @@ async function start(){
       throw new Error('Sharing engine exited with code ' + returnCode);
     }
     if (!job.stopped && !job.failed) {
-      if (!job.completed) {
+      if (!session.eventHistory.some((event) => event.name === '/transfer/complete')) {
         reportShareError('Share ended before a completed transfer', new Error('The sharing engine exited without a transfer completion event'));
       } else {
         status('Share finished', 'good', 'The session has ended.');

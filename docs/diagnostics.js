@@ -55,6 +55,8 @@ class PlaygroundDiagnostics {
     this.clear();
     this._runtime = [];
     this._history = [];
+    this._runtimeReport.value = '';
+    this._runtimeCopy.textContent = 'Copy runtime log';
     this._runtimeDetails.hidden = false;
     this.log('Share requested; page visibility: ' + document.visibilityState);
   }
@@ -102,6 +104,7 @@ class PlaygroundDiagnostics {
       `Secure context: ${globalThis.isSecureContext === true}`,
       `Cross-origin isolation: ${globalThis.crossOriginIsolated === true}`,
       `WebAssembly JSPI: ${typeof WebAssembly !== 'undefined' && typeof WebAssembly.Suspending === 'function'}`,
+      `Page visibility: ${document.visibilityState}`,
       `Memory hint (GiB): ${navigator.deviceMemory ?? 'unavailable'}`,
       `Stage: ${this._stage}`,
       `Error: ${this._error}`,
