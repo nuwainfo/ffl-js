@@ -31,10 +31,27 @@ class PlaygroundPage {
     const result = await this.page.evaluate(`({
       link: document.getElementById('link').value,
       relay: document.getElementById('relayInfo').textContent,
-      error: document.getElementById('detail').textContent,
+      error: document.getElementById('detail').textContent + ' ' + document.getElementById('networkDetail').textContent,
     })`);
     assert.match(result.link, /^https:\/\//, `Playground should create a link: ${result.error}`);
-    assert.match(result.relay, /^Bore: /, 'The Playground should display the selected Bore');
+    assert.match(result.relay, /^Bore: /, 'The Playground should display the selected Bore in network settings');
+
+    const diagnostics = await this.page.evaluate(`(() => {
+      const relay = document.getElementById('relayInfo');
+      const transport = document.getElementById('transport');
+      const network = document.getElementById('advanced');
+      return {
+        insideSettings: network.contains(relay) && network.contains(transport),
+        initiallyClosed: !network.open,
+        relayVisible: relay.getClientRects().length > 0,
+      };
+    })()`);
+    assert.ok(diagnostics.insideSettings, 'Network diagnostics must be inside Network settings');
+    assert.ok(diagnostics.initiallyClosed && !diagnostics.relayVisible, 'Network details must stay hidden by default');
+
+    await this.page.evaluate('document.querySelector("#advanced summary").click()');
+    await this.page.waitFor('document.getElementById("relayInfo").getClientRects().length > 0');
+    await this.page.evaluate('document.querySelector("#advanced summary").click()');
 
     return result;
   }

@@ -3,10 +3,13 @@
 // All endpoints must be trusted and allow the GitHub Pages Origin.
 export const PUBLIC_TUNNELS = null;
 
+// Optional recipient branding and ICE settings, e.g. { brand: { title: 'My Studio' } }.
+export const PUBLIC_CONFIGURATION = Object.freeze({});
+
 // Pin the Playground SDK to the tested Git commit until npm 0.3.0 is published.
 // GitHub-backed jsDelivr has a 20 MB per-file limit; serve the matching APE
 // from raw GitHub and let BrowserAssets verify its SHA-256.
-const SDK_REVISION = 'b05360e4c70352e08514afd9c55af9715916f93e';
+const SDK_REVISION = '57f24a204893c99f9e8f888c62402cc4369a4933';
 export const PUBLIC_SDK = Object.freeze({
   url: `https://cdn.jsdelivr.net/gh/nuwainfo/ffl-js@${SDK_REVISION}/src/ffl/browser/index.js`,
   ffl: `https://raw.githubusercontent.com/nuwainfo/ffl-js/${SDK_REVISION}/src/ffl/bin/ffl.com`,

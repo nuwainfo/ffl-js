@@ -44,7 +44,45 @@ export interface SelectedRelay {
   readonly latencyMs: number;
 }
 
+/** Branding of the recipient's download page. */
+export interface BrandConfiguration {
+  title?: string;
+  whiteLabelName?: string;
+  logoUrl?: string;
+  logoLink?: string;
+  backgroundImageUrl?: string | null;
+  backgroundColor?: string;
+  headerColor?: string;
+  headerTextColor?: string;
+  footerColor?: string;
+  footerTextColor?: string;
+  normalTextColor?: string;
+  enhanceTextColor?: string;
+  navItems?: readonly { text: string; link: string }[];
+  footerNote?: string;
+  footerAlign?: string;
+  downloadNote?: string;
+  downloadNoteTextColor?: string;
+}
+
+export interface ICEServerConfiguration {
+  urls: string | readonly string[];
+  username?: string;
+  credential?: string;
+}
+
+export interface ICEConfiguration {
+  servers: readonly ICEServerConfiguration[];
+}
+
+export interface BrowserConfiguration {
+  brand?: BrandConfiguration;
+  ice?: ICEConfiguration;
+}
+
 export interface BrowserFFLOptions {
+  /** Optional recipient branding and connection configuration for this client. */
+  configuration?: BrowserConfiguration;
   /** Explicit Bore candidates; bypasses the discovery API. */
   tunnels?: readonly (string | RelayCandidate)[];
   /** Discovery endpoint; defaults to https://fastfilelink.com/api/tunnels. */

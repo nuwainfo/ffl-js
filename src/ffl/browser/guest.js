@@ -17,6 +17,7 @@
 
 import { BrowserAssets } from './assets.js';
 import { SourceTreeFs } from './filesystem.js';
+import { GuestConfiguration } from './configuration.js';
 import { UnkernelAPEHost } from './host.js';
 import { BrowserSenderBridge } from './rtc_bridge.js';
 import { RelaySelection } from './relay_selection.js';
@@ -28,10 +29,11 @@ export class FFLGuest {
 
   static SHARE_ROOT = '/share';
 
-  static _environment(bridgeToken, relay) {
+  static _environment(bridgeToken, relay, configuration) {
     return {
       STATIC_SERVER: 'https://fastfilelink.com',
       HOME: '/root',
+      ...configuration.environment,
       LANG: 'C.UTF-8',
       PYTHONUNBUFFERED: '1',
       // The guest has no reachable listening socket for direct TCP P2P.
@@ -97,6 +99,7 @@ export class FFLGuest {
     tunnel,
     tunnels,
     tunnelsAPI,
+    configuration = {},
     sdk = BrowserAssets.DEFAULTS.sdk,
     kernel = BrowserAssets.DEFAULTS.kernel,
     distro = BrowserAssets.DEFAULTS.distro,
@@ -105,6 +108,7 @@ export class FFLGuest {
     signal = null,
     onLog = () => {},
   } = {}) {
+    const guestConfiguration = new GuestConfiguration(configuration);
     const sdkModule = await BrowserAssets.loadSDK(sdk);
     const support = await sdkModule.checkSupport();
     if (!support.ok) {
@@ -132,15 +136,16 @@ export class FFLGuest {
 
     try {
       await FFLGuest._installBinary(vm, fflBytes);
+      await guestConfiguration.install(vm);
     } catch (error) {
       await vm.stop();
       throw error;
     }
 
-    return new FFLGuest(vm, onLog, network.relay);
+    return new FFLGuest(vm, onLog, network.relay, guestConfiguration);
   }
 
-  constructor(vm, log, relay = null) {
+  constructor(vm, log, relay = null, configuration = new GuestConfiguration({})) {
     this.vm = vm;
     this.log = log;
     this._relay = relay;
@@ -150,7 +155,7 @@ export class FFLGuest {
       onLog: log,
     });
     this.host = new UnkernelAPEHost(vm, FFLGuest.BINARY_PATH, {
-      environment: FFLGuest._environment(this._bridge.token, this._relay),
+      environment: FFLGuest._environment(this._bridge.token, this._relay, configuration),
       log,
     });
     this._mountCount = 0;

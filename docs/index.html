@@ -14,6 +14,7 @@
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:22px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden}.pad{padding:24px}.label{font-size:12px;text-transform:uppercase;letter-spacing:.10em;font-weight:750;color:var(--muted)}h2{font-size:21px;line-height:1.2;letter-spacing:-.03em;margin:5px 0 9px}p{margin:8px 0}.muted{color:var(--muted);font-size:13px}.tabs{display:flex;gap:5px;padding:5px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin:19px 0 17px}.tab{flex:1;padding:10px 7px;background:transparent;border:0;border-radius:7px;color:var(--muted);font-weight:650;line-height:1.2;font-size:13px}.tab[aria-pressed=true]{background:var(--paper);color:var(--accent);box-shadow:0 1px 5px #152e5514}.drop{border:1.5px dashed #a1b9dc;background:var(--soft);border-radius:12px;padding:22px 13px;text-align:center;min-height:145px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.drop.over{border-color:var(--accent);background:#dceaff}.drop strong{font-size:15px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:8px;padding:9px 13px;background:var(--paper);color:var(--ink);font-weight:650;font-size:13px}.btn:hover:not(:disabled){border-color:var(--accent)}.primary{background:var(--accent);color:white;border-color:var(--accent);font-size:15px;padding:12px 19px}.primary:hover:not(:disabled){background:var(--accent2)}.textinput{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--paper);min-width:0;font-size:14px}.field{display:block;font-weight:650;font-size:13px;margin:0 0 6px}.settings{margin:18px 0 14px;border-top:1px solid var(--line);padding-top:14px;display:flex;gap:15px;flex-wrap:wrap;font-size:13px;font-weight:600}.settings label{display:flex;align-items:center;gap:7px}.settings input{accent-color:var(--accent);width:16px;height:16px}.advanced{margin:12px 0 15px;font-size:13px;color:var(--muted)}summary{cursor:pointer;font-weight:650}.advanced .textinput{margin-top:9px}.action{display:flex;gap:9px}.action .primary{flex:1}.statusbox{border-top:1px solid var(--line);background:var(--bg);padding:18px 24px}.statusline{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}.dot{width:9px;height:9px;border-radius:50%;background:#8798ac;flex:none}.dot.active{background:var(--accent);box-shadow:0 0 0 4px #075eeb20}.dot.good{background:var(--good)}.dot.error{background:#ca463e}.message{overflow-wrap:anywhere}.linkrow{display:flex;gap:7px;margin-top:10px}.linkrow input{flex:1;min-width:0}.route{font-weight:650;color:var(--good);font-size:13px;margin-top:8px}.progress{margin-top:12px}.progress progress{width:100%;height:9px;accent-color:var(--accent)}.warning{border:1px solid #e9d4a8;background:#fff9eb;color:#785000;padding:12px 15px;border-radius:10px;font-size:13px;margin:0 0 18px;overflow-wrap:anywhere}.warning[hidden],[hidden]{display:none!important}.codehead{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--code);color:#aebfd6;border-bottom:1px solid #ffffff19;padding:10px 14px;font-size:12px}.codehead button{background:#ffffff10;border:1px solid #ffffff25;border-radius:6px;color:#e8f0ff;padding:4px 9px;font-size:12px}.codeblock{background:var(--code);color:#dfebff;border-radius:10px;overflow:hidden;margin-top:12px}.codeblock pre{margin:0;padding:15px 15px 19px;font:12.5px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;white-space:pre;tab-size:2}.smallcode{font:12px ui-monospace,monospace;overflow-wrap:anywhere}.notes{margin:19px 0 0;display:grid;gap:11px}.note{border-top:1px solid var(--line);padding-top:11px;color:var(--muted);font-size:13px}.note strong{color:var(--ink)}.footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:28px 0 40px;font-size:12px;color:var(--muted)}.selection{overflow-wrap:anywhere;font-size:13px;color:var(--muted)}.sample{border:0;background:none;color:var(--accent);font-weight:650;padding:7px 0;font-size:13px;text-align:left}.sample:hover{text-decoration:underline}.hint{font-size:12px;color:var(--muted);margin:8px 0 0}
 @media(max-width:800px){.grid{grid-template-columns:1fr}.hero{padding-top:25px}.wrap{padding:0 16px}.navlinks{gap:12px}.pad{padding:19px}.statusbox{padding:17px 19px}}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101827;--paper:#182234;--ink:#eef4ff;--muted:#aab9ce;--line:#2d405b;--accent:#7eafff;--accent2:#3376df;--soft:#1c304d;--good:#70d8b9;--warn:#ffcb7b;--code:#0d1522;--shadow:0 12px 36px #0002}.primary{background:#1762d8;border-color:#1762d8}.warning{background:#392b19;color:#ffdc9d;border-color:#73562d}.drop.over{background:#263e64}}
+.advanced:not([open]) > :not(summary){display:none}
 </style>
 </head>
 <body>
@@ -26,7 +27,7 @@
   <div class="eyebrow">FastFileLink · Browser SDK</div>
   <h1>Share directly from your browser.</h1>
   <p>Turn files, folders, or streams into a shareable HTTPS link. The same FFL engine runs inside your browser — no native installation required.</p>
-  <div class="pills"><span class="pill">Published SDK v0.2.0</span><span class="pill">WebRTC + relay fallback</span><span class="pill">E2EE available</span></div>
+  <div class="pills"><span class="pill">Browser SDK</span><span class="pill">Automatic connection</span><span class="pill">E2EE available</span></div>
 </section>
 <div id="problem" class="warning" role="alert" hidden></div>
 <main class="grid">
@@ -61,13 +62,16 @@
       </div>
       <div class="settings">
         <label><input id="e2ee" type="checkbox" checked> End-to-end encryption</label>
-        <label><input id="relay" type="checkbox"> Force HTTP relay</label>
       </div>
       <details id="advanced" class="advanced">
-        <summary>Network settings · Automatic relay selection</summary>
+        <summary>Network settings</summary>
+        <p><label><input id="relay" type="checkbox"> Force HTTP relay</label></p>
         <label class="field" for="wisp" style="margin-top:10px">Optional trusted Wisp WebSocket URL</label>
         <input class="textinput" id="wisp" type="url" placeholder="wss://your-wisp.example/">
         <p class="hint">Leave blank to select the fastest reachable Bore/Wisp pair. A canonical wisp.&lt;domain&gt; endpoint pins the guest to that Bore node. Use only trusted Wisp v1 endpoints that permit this page's Origin.</p>
+        <p id="relayInfo" class="muted" aria-live="polite"></p>
+        <p id="transport" class="route"></p>
+        <p id="networkDetail" class="muted message" aria-live="polite"></p>
       </details>
       <div class="action"><button id="share" class="btn primary" disabled>Create share link</button><button id="stop" class="btn" disabled>Stop</button></div>
       <p class="hint">The first share loads the FFL runtime (tens of MB); subsequent shares reuse the running guest while the network setting stays the same.</p>
@@ -76,8 +80,6 @@
       <div class="statusline"><span id="dot" class="dot"></span><span id="status" role="status">Ready when you are</span></div>
       <div id="progressBox" class="progress" hidden><progress id="progress"></progress><p id="progressText" class="muted"></p></div>
       <p id="sourceProgress" class="muted"></p>
-      <p id="relayInfo" class="muted" aria-live="polite"></p>
-      <p id="transport" class="route"></p>
       <div id="linkBox" hidden>
         <label for="link" class="field" style="margin-top:13px">Your share link</label>
         <div class="linkrow"><input id="link" class="textinput" readonly><button id="copyLink" class="btn">Copy</button></div>
@@ -89,7 +91,7 @@
   <section class="panel" aria-labelledby="sdk-title">
     <div class="pad">
       <div class="label">02 / Build with it</div><h2 id="sdk-title">A few lines of JavaScript.</h2>
-      <p class="muted">This playground runs a pinned, tested SDK revision. The automatic relay API is planned for npm 0.3.0; the CDN example below uses the same revision as the playground.</p>
+      <p class="muted">This playground runs a pinned, tested SDK revision. These features are planned for npm 0.3.0; the CDN example below uses the same revision as the playground.</p>
       <div class="codeblock">
         <div class="codehead"><span>Install · npm</span><button id="copyInstall">Copy</button></div>
         <pre id="installCode">npm install @nuwainfo/ffl-js@0.3.0</pre>
@@ -109,7 +111,7 @@
       </details>
       <div class="notes">
         <div class="note"><strong>Permissions.</strong> Your application supplies a File, Blob, folder handle, or ReadableStream. The SDK never opens a file picker itself.</div>
-        <div class="note"><strong>Deployment.</strong> Use HTTPS (or localhost), a JSPI-capable browser, cross-origin isolation, and an accessible Bore/Wisp relay. Serve the bundled ffl.com asset with the SDK. Set COOP: same-origin and COEP: require-corp on your host.</div>
+        <div class="note"><strong>Deployment.</strong> Use HTTPS (or localhost), a JSPI-capable browser, cross-origin isolation, and a network connection. Serve the bundled ffl.com asset with the SDK. Set COOP: same-origin and COEP: require-corp on your host.</div>
         <div class="note"><strong>Playlists.</strong> <a href="./remote_source.js">RemoteSource</a> is an example helper, not part of the published SDK. It converts supported playlists to a ReadableStream.</div>
       </div>
     </div>
@@ -118,13 +120,13 @@
 <footer class="footer"><span>FastFileLink · Apache-2.0 SDK · Browser sender demo</span><span><a href="https://github.com/nuwainfo/ffl-js#browser">Browser API docs</a> · <a href="https://github.com/nuwainfo/ffl">FFL Core</a></span></footer>
 </div>
 <script type="module">
-import { PUBLIC_SDK, PUBLIC_TUNNELS } from './config.js';
+import { PUBLIC_CONFIGURATION, PUBLIC_SDK, PUBLIC_TUNNELS } from './config.js';
 import { RemoteSource } from './remote_source.js';
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const localSDK = local && new URLSearchParams(location.search).get('sdk') === 'local';
 const SDK_URL = localSDK ? new URL('../src/ffl/browser/index.js', location.href).href : PUBLIC_SDK.url;
 const $ = id => document.getElementById(id);
-const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','relayInfo','transport','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
+const el = Object.fromEntries(['problem','localTab','remoteTab','localPane','remotePane','drop','pickFiles','pickFolder','files','folder','selection','address','sampleSmall','sampleVideo','e2ee','relay','advanced','wisp','share','stop','dot','status','progressBox','progress','progressText','sourceProgress','relayInfo','transport','networkDetail','linkBox','link','copyLink','detail','codeFile','codeFolder','codeStream','codePlaylist','codeLabel','code','cdnCode','copyInstall','copyCode','copyCDN','installCode'].map(id=>[id,$(id)]));
 let mode='local', source=null, client=null, clientNetworkKey=null, run=null, supported=false;
 el.wisp.value = new URLSearchParams(location.search).get('wisp') ?? '';
 if (el.wisp.value) {
@@ -132,6 +134,10 @@ if (el.wisp.value) {
 }
 function status(text, state='idle', detail=''){el.status.textContent=text;el.dot.className='dot '+state;el.detail.textContent=detail;}
 function warning(text){el.problem.textContent=text;el.problem.hidden=!text;}
+function reportShareError(message, detail) {
+  el.networkDetail.textContent = String(detail);
+  status(message, 'error', 'Try again, or open Network settings for details.');
+}
 function bytes(n){if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KiB';if(n<1073741824)return (n/1048576).toFixed(1)+' MiB';return (n/1073741824).toFixed(2)+' GiB';}
 function networkOptions() {
   const wisp = el.wisp.value.trim();
@@ -193,14 +199,14 @@ async function ensureClient(network, job) {
     return client;
   }
 
-  status('Selecting a relay and loading the FFL runtime…', 'active', 'First load may take a moment.');
+  status('Preparing file sharing…', 'active', 'First load may take a moment.');
   const { BrowserAssets, createFFL } = await import(SDK_URL);
   job.abort.signal.throwIfAborted();
 
   const assets = localSDK ? {} : {
     ffl: { url: PUBLIC_SDK.ffl, sha256: BrowserAssets.DEFAULTS.ffl.sha256 },
   };
-  const fresh = await createFFL({ ...network, ...assets, signal: job.abort.signal });
+  const fresh = await createFFL({ ...network, ...assets, configuration: PUBLIC_CONFIGURATION, signal: job.abort.signal });
   if (job.stopped) {
     await fresh.close();
     throw new DOMException('Stopped', 'AbortError');
@@ -220,7 +226,7 @@ async function start(){
   if(run||!supported)return;
   const network = networkOptions();
   const job={abort:new AbortController(),session:null,stopped:false,failed:false};
-  run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
+  run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.networkDetail.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
   try{
     const ffl=await ensureClient(network,job);if(job.stopped)return;
     const opts={e2ee:el.e2ee.checked,forceRelay:el.relay.checked};
@@ -241,17 +247,22 @@ async function start(){
     session.on('started',()=>{if(!job.stopped)status('Recipient connected','active');});
     session.on('progress',({data})=>{if(!job.stopped){status('Transferring…','active');showProgress(data);if(data.connectionType==='http')el.transport.textContent='HTTP';}});
     session.on('completed',()=>{if(!job.stopped)status('Recipient completed the transfer','good');});
-    session.on('failed',({data})=>{job.failed=true;if(!job.stopped)status('Transfer reported an error','error',String(data?.message??data?.error??'See FFL status.'));});
+    session.on('failed', ({ data }) => {
+      job.failed = true;
+      if (!job.stopped) {
+        reportShareError('Transfer reported an error', data?.message ?? data?.error ?? 'See FFL status.');
+      }
+    });
     el.link.value=session.link;el.linkBox.hidden=false;
     if(opts.forceRelay)el.transport.textContent='HTTP relay requested';
     status('Link ready · waiting for recipient','active');
     await session.wait();
     if(!job.stopped&&!job.failed)status('Share finished','good','The session has ended.');
-  }catch(e){if(!job.stopped)status('Could not complete share','error',e?.message??String(e));}
+  }catch(e){if(!job.stopped)reportShareError('Could not complete share', e?.message ?? String(e));}
   finally{if(job.stopped)status('Share stopped','idle');el.linkBox.hidden=true;el.link.value='';run=null;update();}
 }
 el.share.onclick=start;
-el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){el.detail.textContent=e.message;}};
+el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){reportShareError('Could not stop the share', e.message);}};
 async function bootstrap(){
   if(typeof WebAssembly.Suspending!=='function'){warning('This browser does not support JSPI. Open the playground in Chrome or Edge 137 or later.');return;}
   if(!globalThis.isSecureContext){warning('Open this page over HTTPS or localhost.');return;}
