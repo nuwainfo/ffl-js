@@ -98,12 +98,15 @@ test('a mobile-sized Playground exposes unexpected errors without developer tool
   context.after(() => browser.close());
 
   const page = await browser.openPage(`${server.origin}/docs/`);
+  await page.setViewport(390, 844);
   await page.waitFor('typeof document.getElementById("files")?.onchange === "function"');
   await page.evaluate('window.dispatchEvent(new ErrorEvent("error", { message: "Example runtime failure" }))');
   const diagnostic = await page.evaluate(`({
     visible: !document.getElementById('errorDetails')?.hidden && document.getElementById('errorDetails')?.open,
     text: document.getElementById('errorReport')?.value,
+    viewport: innerWidth,
   })`);
+  assert.equal(diagnostic.viewport, 390, 'Use a phone-sized viewport');
   assert.ok(diagnostic.visible, 'An unexpected error should be visible without developer tools');
   assert.match(diagnostic.text, /Example runtime failure/, 'The report should contain the actual failure');
 });

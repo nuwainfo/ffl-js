@@ -198,6 +198,12 @@ export class BrowserPage {
     });
   }
 
+  setViewport(width, height) {
+    return this._browser.send('Emulation.setDeviceMetricsOverride', {
+      width, height, deviceScaleFactor: 2, mobile: true,
+    }, this._sessionId);
+  }
+
   // Runs `expression` in the page and returns its awaited, JSON-serialised value.
   async evaluate(expression) {
     const { result, exceptionDetails } = await this._browser.send('Runtime.evaluate', {
