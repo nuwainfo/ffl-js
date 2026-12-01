@@ -32,9 +32,27 @@ export type BrowserAssetSource =
   | Uint8Array
   | { url: string | URL; sha256?: string };
 
+export interface RelayCandidate {
+  domain: string;
+  /** Defaults to wss://wisp.<domain>/. */
+  wisp?: string;
+}
+
+export interface SelectedRelay {
+  readonly domain: string;
+  readonly wisp: string;
+  readonly latencyMs: number;
+}
+
 export interface BrowserFFLOptions {
-  /** Wisp WebSocket server the guest's network goes through. */
+  /** Explicit Bore candidates; bypasses the discovery API. */
+  tunnels?: readonly (string | RelayCandidate)[];
+  /** Discovery endpoint; defaults to https://fastfilelink.com/api/tunnels. */
+  tunnelsAPI?: string | URL;
+  /** Explicit Wisp endpoint(s), instead of discovery or a candidate list. */
   wisp?: string | readonly string[];
+  /** Explicit Bore domain paired with a single Wisp endpoint. */
+  tunnel?: string;
   /** The unkernel web module, or its URL. */
   sdk?: string | URL | { createKernel(...args: unknown[]): unknown };
   kernel?: BrowserAssetSource;
@@ -86,6 +104,8 @@ export interface BrowserTransport {
 export class FFLGuest {
   static boot(options?: BrowserFFLOptions): Promise<FFLGuest>;
   readonly vm: unknown;
+  /** Selected Bore/Wisp pair, or null for a general-purpose Wisp endpoint. */
+  readonly relay: SelectedRelay | null;
   /** Returns a function that removes the listener. */
   onTransport(listener: (transport: BrowserTransport) => void): () => void;
   stop(): Promise<void>;
@@ -103,6 +123,8 @@ export class BrowserFFLClient extends FFLClientBase<
   constructor(guest: FFLGuest);
   /** The unkernel VM FFL runs in. */
   readonly vm: unknown;
+  /** Selected Bore/Wisp pair, or null for a general-purpose Wisp endpoint. */
+  readonly relay: SelectedRelay | null;
   share(sources: BrowserShareSource, options?: ShareOptions): Promise<ShareSession>;
   shareText(text: string, options?: ShareContentOptions): Promise<ShareSession>;
   shareBytes(data: Uint8Array, options?: ShareContentOptions): Promise<ShareSession>;

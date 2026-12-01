@@ -1,4 +1,13 @@
-// Configure a Wisp v1 endpoint that permits the GitHub Pages Origin.
-// For public testing, set this to your own restricted, rate-limited WSS service.
-// localhost can use the unkernel development endpoint.
-export const PUBLIC_WISP = '';
+// null discovers Bore/Wisp nodes from https://fastfilelink.com/api/tunnels.
+// To use a fixed candidate list instead, set e.g. ['33.fastfilelink.com'].
+// All endpoints must be trusted and allow the GitHub Pages Origin.
+export const PUBLIC_TUNNELS = null;
+
+// Pin the Playground SDK to the tested Git commit until npm 0.3.0 is published.
+// GitHub-backed jsDelivr has a 20 MB per-file limit; serve the matching APE
+// from raw GitHub and let BrowserAssets verify its SHA-256.
+const SDK_REVISION = 'b05360e4c70352e08514afd9c55af9715916f93e';
+export const PUBLIC_SDK = Object.freeze({
+  url: `https://cdn.jsdelivr.net/gh/nuwainfo/ffl-js@${SDK_REVISION}/src/ffl/browser/index.js`,
+  ffl: `https://raw.githubusercontent.com/nuwainfo/ffl-js/${SDK_REVISION}/src/ffl/bin/ffl.com`,
+});

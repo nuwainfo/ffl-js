@@ -145,6 +145,7 @@ export class HeadlessBrowser {
     const page = new BrowserPage(this, sessionId);
 
     await this.send('Runtime.enable', {}, sessionId);
+    await this.send('Log.enable', {}, sessionId);
     await this.send('Page.enable', {}, sessionId);
     await this.send('Page.navigate', { url }, sessionId);
     return page;
@@ -178,6 +179,10 @@ export class BrowserPage {
 
       if (message.method === 'Runtime.consoleAPICalled') {
         this.console.push(message.params.args.map((arg) => arg.value ?? arg.description).join(' '));
+      }
+
+      if (message.method === 'Log.entryAdded') {
+        this.console.push(message.params.entry.text);
       }
 
       if (message.method === 'Runtime.exceptionThrown') {
@@ -222,7 +227,7 @@ export class BrowserPage {
 export class BrowserShareFlow {
   static EXPECTED_EVENTS = ['/share/available', '/transfer/complete'];
 
-  static async _download(link, expected) {
+  static async download(link, expected) {
     let transferMode = null;
 
     await withTestDirectory(async (directory) => {
@@ -254,7 +259,7 @@ export class BrowserShareFlow {
   }
 
   // `startCall(origin)` returns the shareProbe call that starts the share.
-  static async run(executable, startCall, expected) {
+  static async run(executable, startCall, expected, networkOptions = null) {
     const server = await RepositoryServer.start();
     const browser = await HeadlessBrowser.launch(executable);
     let page = null;
@@ -262,11 +267,14 @@ export class BrowserShareFlow {
     try {
       page = await browser.openPage(`${server.origin}/tests/browser/share.html`);
       await page.waitFor('window.shareProbe');
+      if (networkOptions !== null) {
+        await page.evaluate(`shareProbe.networkOptions = ${JSON.stringify(networkOptions)}`);
+      }
 
       const started = await page.evaluate(`shareProbe.${startCall(server.origin)}`);
       assert.match(started.link, /^https:\/\//, 'The page should get an FFL share link');
 
-      const transferMode = await BrowserShareFlow._download(started.link, expected);
+      const transferMode = await BrowserShareFlow.download(started.link, expected);
       const finished = await page.evaluate('shareProbe.finish()');
 
       assert.equal(finished.returnCode, 0, 'FFL in the page should exit cleanly after the download');

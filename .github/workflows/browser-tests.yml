@@ -1,0 +1,111 @@
+name: Browser and SDK tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:types
+      - run: npm run test:packaging
+
+  browser-selection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require a real browser
+        run: |
+          browser="$(command -v google-chrome || command -v chromium)"
+          test -x "$browser"
+          "$browser" --version
+          echo "FFL_TEST_BROWSER=$browser" >> "$GITHUB_ENV"
+      - run: node --test tests/browser/relay_selection.test.js
+
+  browser-live:
+    # Do not generate live shares for untrusted fork pull requests.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [configured, discovery]
+    env:
+      FFL_TEST_TUNNELS: ${{ vars.FFL_TEST_TUNNELS || '["33.fastfilelink.com"]' }}
+      FFL_TEST_TUNNELS_API: ${{ vars.FFL_TEST_TUNNELS_API || 'https://fastfilelink.com/api/tunnels' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require a real browser
+        run: |
+          browser="$(command -v google-chrome || command -v chromium)"
+          test -x "$browser"
+          "$browser" --version
+          echo "FFL_TEST_BROWSER=$browser" >> "$GITHUB_ENV"
+      - name: Share and download through a configured relay (WebRTC, HTTP, HLS)
+        if: matrix.source == 'configured'
+        run: node --test --test-concurrency=1 --test-name-pattern='a browser selects a configured Bore/Wisp pair|a page shares text over its own WebRTC|a page streams an HLS playlist' tests/browser/share.test.js
+      - name: Discover a relay, share and download
+        if: matrix.source == 'discovery'
+        run: node --test --test-name-pattern='a browser discovers a Bore/Wisp pair' tests/browser/share.test.js
+      - name: Diagnose discovery HTTP and CORS on failure
+        if: failure() && matrix.source == 'discovery'
+        run: |
+          headers="$(mktemp)"
+          body="$(mktemp)"
+          trap 'rm -f "$headers" "$body"' EXIT
+          curl --silent --show-error --max-time 20 \
+            --header 'Origin: https://nuwainfo.github.io' \
+            --dump-header "$headers" --output "$body" "$FFL_TEST_TUNNELS_API"
+          grep -Ei '^(HTTP/|content-type:|access-control-allow-origin:|vary:)' "$headers"
+          node --input-type=module - "$body" <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const payload = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+          const entries = Array.isArray(payload) ? payload : payload?.tunnels;
+          console.log('JSON structure:', Array.isArray(payload) ? 'array' : Object.keys(payload ?? {}));
+          if (Array.isArray(entries)) {
+            console.log('Tunnel entries:', entries.length);
+            console.log('Entry keys:', [...new Set(entries.flatMap((entry) => Object.keys(entry ?? {})))]);
+            console.log('Bore entries:', entries.filter((entry) => entry?.type === 'bore').length);
+          }
+          NODE
+
+  playground:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require a real browser
+        run: |
+          browser="$(command -v google-chrome || command -v chromium)"
+          test -x "$browser"
+          "$browser" --version
+          echo "FFL_TEST_BROWSER=$browser" >> "$GITHUB_ENV"
+      - name: Open the Playground and share using its pinned public SDK
+        run: node --test tests/browser/playground.test.js

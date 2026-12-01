@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2025-2026 FastFileLink contributors
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import * as ffl from '../../src/ffl/index.js';
+import { BrowserShareFlow, HeadlessBrowser, RepositoryServer } from './harness.js';
+
+class PlaygroundPage {
+  constructor(page) {
+    this.page = page;
+  }
+
+  async share(text) {
+    await this.page.waitFor('crossOriginIsolated && typeof document.getElementById("files")?.onchange === "function"');
+    await this.page.evaluate(`(() => {
+      const input = document.getElementById('files');
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([${JSON.stringify(text)}], 'playground.txt'));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change'));
+      document.getElementById('relay').checked = true;
+    })()`);
+    const selection = await this.page.evaluate('document.getElementById("selection").textContent');
+    assert.match(selection, /playground\.txt/, 'The file picker should accept the selected file');
+    await this.page.waitFor('!document.getElementById("share").disabled');
+    await this.page.evaluate('document.getElementById("share").click()');
+
+    await this.page.waitFor('!document.getElementById("linkBox").hidden || document.getElementById("dot").classList.contains("error")', 180000);
+    const result = await this.page.evaluate(`({
+      link: document.getElementById('link').value,
+      relay: document.getElementById('relayInfo').textContent,
+      error: document.getElementById('detail').textContent,
+    })`);
+    assert.match(result.link, /^https:\/\//, `Playground should create a link: ${result.error}`);
+    assert.match(result.relay, /^Bore: /, 'The Playground should display the selected Bore');
+
+    return result;
+  }
+
+  async stop() {
+    await this.page.evaluate('document.getElementById("stop").click()');
+    await this.page.waitFor('document.getElementById("stop").disabled');
+  }
+}
+
+const BROWSER = HeadlessBrowser.executable();
+
+test('a user opens the Playground, selects a file, shares and downloads it without configuring Wisp', {
+  skip: BROWSER === null && 'set FFL_TEST_BROWSER to a Chrome or Edge executable',
+  timeout: 300000,
+}, async (context) => {
+  const server = await RepositoryServer.start();
+  context.after(() => server.close());
+  const browser = await HeadlessBrowser.launch(BROWSER);
+  context.after(() => browser.close());
+
+  const address = process.env.FFL_TEST_PLAYGROUND_URL ?? `${server.origin}/docs/`;
+  const page = await browser.openPage(address);
+  const playground = new PlaygroundPage(page);
+  const text = `Playground automatic relay test ${Date.now()}`;
+
+  const { link, relay } = await playground.share(text);
+  const domain = relay.split(' · ')[0].slice('Bore: '.length);
+  assert.ok(new URL(link).hostname.endsWith(`.${domain}`), 'The link should use the selected Bore');
+  const mode = await BrowserShareFlow.download(link, Buffer.from(text));
+  assert.notEqual(mode, ffl.TransferMode.WEBRTC_P2P, 'The forced HTTP relay should carry the file');
+  await playground.stop();
+});

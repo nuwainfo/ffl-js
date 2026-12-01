@@ -7,7 +7,7 @@
   </head>
   <body>
     <script type="module">
-      import { createFFL } from '/src/ffl/browser/index.js';
+      import { BrowserAssets, createFFL } from '/src/ffl/browser/index.js';
       import { RemoteSource } from '/examples/browser/remote_source.js';
 
       // What a page using the SDK does, driven by tests/browser/harness.js.
@@ -20,10 +20,11 @@
           this.transports = [];
           this.client = null;
           this.session = null;
+          this.networkOptions = { wisp: BrowserAssets.DEFAULTS.wisp };
         }
 
         async _boot() {
-          this.client = await createFFL({ onLog: (message) => this.log.push(message) });
+          this.client = await createFFL({ ...this.networkOptions, onLog: (message) => this.log.push(message) });
           this.client.onTransport((route) => this.transports.push(route.transport));
         }
 
@@ -41,7 +42,7 @@
             forceRelay,
           }));
 
-          return { link: this.session.link };
+          return { link: this.session.link, relay: this.client.relay };
         }
 
         // Streams a URL the way examples/browser/streaming.html does.
