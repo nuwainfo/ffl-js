@@ -14,7 +14,7 @@ const SDK_REVISION = 'b414c5060c147621458d2860ef5c09179a6c0337';
 const ENGINE_REVISION = 'fb7957d201f0f38fad0e31d7177b5ab06429a666';
 const ENGINE_DIRECTORY = 'runtime-assets/847d0fbef704dc069b41019fc21086150a5b8e194bafbbf0e25e3dd50dfcfd18/';
 export const PUBLIC_SDK = Object.freeze({
-  url: `https://cdn.jsdelivr.net/gh/nuwainfo/ffl-js@${SDK_REVISION}/src/ffl/browser/index.js`,
+  url: new URL(`./sdk/${SDK_REVISION}/ffl/browser/index.js`, import.meta.url).href,
   ffl: new URL(`${ENGINE_DIRECTORY}ffl.com`, import.meta.url).href,
   engineManifests: Object.freeze([
     new URL(`${ENGINE_DIRECTORY}manifest.json`, import.meta.url).href,
