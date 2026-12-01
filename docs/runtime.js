@@ -38,7 +38,7 @@ export class RuntimePreparation {
           this._onState('loading', `Preparing file sharing… ${loaded}/3 components ready`);
           return [key, bytes];
         } catch (error) {
-          throw new Error(`Could not prepare ${labels[key]}: ${error.message}`, { cause: error });
+          throw new Error(`Could not prepare ${labels[key]} from ${new URL(spec.url, location.href).origin}: ${error.message}`, { cause: error });
         }
       }));
       this._onState('ready', 'File sharing engine ready.');
