@@ -14,8 +14,9 @@ class PlaygroundPage {
 
   async share(text) {
     await this.page.waitFor('["ready", "failed"].includes(document.getElementById("preloadStatus")?.dataset.state)', 120000);
+    assert.ok(await this.page.evaluate('document.getElementById("preloadStatus").hidden'), 'Background preparation must not display a component counter');
     const preparation = await this.page.evaluate(`({ state: document.getElementById('preloadStatus').dataset.state, error: document.getElementById('errorReport').value })`);
-    assert.equal(preparation.state, 'ready', `Runtime should prepare without GitHub Raw: ${preparation.error}`);
+    assert.equal(preparation.state, 'ready', `Runtime should prepare without a monolithic engine download: ${preparation.error}`);
     assert.equal(await this.page.evaluate('document.getElementById("selection").textContent'), 'No files selected.', 'Prepare the runtime before the user selects a file');
     await this.page.waitFor('crossOriginIsolated && typeof document.getElementById("files")?.onchange === "function"');
     await this.page.evaluate(`(() => {
@@ -79,7 +80,7 @@ test('a user opens the Playground, selects a file, shares and downloads it witho
 
   const address = process.env.FFL_TEST_PLAYGROUND_URL ?? `${server.origin}/docs/`;
   const page = await browser.openPage(address, async (page) => {
-    await page.blockRequests(['*raw.githubusercontent.com/*']);
+    await page.blockRequests(['*raw.githubusercontent.com/*', '*/ffl.com']);
   });
   const playground = new PlaygroundPage(page);
   const text = `Playground automatic relay test ${Date.now()}`;
