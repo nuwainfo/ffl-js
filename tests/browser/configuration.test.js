@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { BrowserShareFlow, HeadlessBrowser } from './harness.js';
+import { BrowserRecipient, BrowserShareFlow, HeadlessBrowser } from './harness.js';
 
 class ConfiguredShareFlow {
   static BRAND = {
@@ -25,10 +25,9 @@ class ConfiguredShareFlow {
     servers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
   };
 
-  static async inspectRecipient(browser, link) {
-    const recipient = await browser.openPage(link);
-    await recipient.waitFor(`document.title === ${JSON.stringify(this.BRAND.title)}`, 30000);
-    assert.equal(await recipient.evaluate('document.title'), this.BRAND.title,
+  static async inspectRecipient(page) {
+    await page.waitFor(`document.title === ${JSON.stringify(this.BRAND.title)}`, 30000);
+    assert.equal(await page.evaluate('document.title'), this.BRAND.title,
       'The actual recipient page should use the configured brand');
   }
 
@@ -44,11 +43,10 @@ class ConfiguredShareFlow {
       () => `shareText(${JSON.stringify(text)}, 'configured.txt', { forceRelay: true })`,
       Buffer.from(text),
       { configuration, tunnels: JSON.parse(process.env.FFL_TEST_TUNNELS) },
-      async (browser, _page, started) => {
-        console.log('Configured share is ready; checking the recipient page');
-        await this.inspectRecipient(browser, started.link);
-        console.log('Recipient branding verified; downloading the file');
-      },
+      (link, expected) => BrowserRecipient.receive(
+        executable, link, 'configured.txt', expected,
+        (page) => this.inspectRecipient(page),
+      ),
     );
   }
 }

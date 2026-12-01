@@ -151,6 +151,13 @@ export class HeadlessBrowser {
     return page;
   }
 
+  allowDownloads(directory) {
+    return this.send('Browser.setDownloadBehavior', {
+      behavior: 'allow',
+      downloadPath: directory,
+    });
+  }
+
   async close() {
     this._socket?.close();
     this._child.kill();
@@ -221,9 +228,42 @@ export class BrowserPage {
   }
 }
 
-// One browser share, start to finish: a headless page shares through the SDK
-// (tests/browser/share.html), Node.js FFL downloads the link and compares the
-// bytes, then the page's session ends.
+// A real recipient browser owns the entire automatic download, from rendering
+// the share page through saving the received file.
+export class BrowserRecipient {
+  static TIMEOUT_MS = 90000;
+
+  static async receive(executable, link, filename, expected, inspectPage) {
+    await withTestDirectory(async (directory) => {
+      const browser = await HeadlessBrowser.launch(executable);
+      let page = null;
+
+      try {
+        await browser.allowDownloads(directory);
+        page = await browser.openPage(link);
+        await inspectPage(page);
+
+        const received = join(directory, filename);
+        const deadline = Date.now() + this.TIMEOUT_MS;
+        while (!existsSync(received) && Date.now() < deadline) {
+          await new Promise((resolveWait) => setTimeout(resolveWait, 250));
+        }
+
+        assert.ok(existsSync(received), 'Recipient browser should save the shared file');
+        assert.deepEqual(await readFile(received), expected,
+          'The recipient browser should receive the original bytes');
+      } catch (error) {
+        error.message += `\nRecipient console:\n${page?.console.join('\n')}`;
+        throw error;
+      } finally {
+        await browser.close();
+      }
+    });
+  }
+}
+
+// One browser share, start to finish: the SDK creates the share, a recipient
+// downloads and verifies the bytes, then the sender's session ends.
 export class BrowserShareFlow {
   static EXPECTED_EVENTS = ['/share/available', '/transfer/complete'];
 
@@ -259,7 +299,7 @@ export class BrowserShareFlow {
   }
 
   // `startCall(origin)` returns the shareProbe call that starts the share.
-  static async run(executable, startCall, expected, clientOptions = null, inspectShare = null) {
+  static async run(executable, startCall, expected, clientOptions = null, receive = null) {
     const server = await RepositoryServer.start();
     const browser = await HeadlessBrowser.launch(executable);
     let page = null;
@@ -275,11 +315,10 @@ export class BrowserShareFlow {
       const started = await page.evaluate(`shareProbe.${startCall(server.origin)}`);
       assert.match(started.link, /^https:\/\//, 'The page should get an FFL share link');
 
-      if (inspectShare !== null) {
-        await inspectShare(browser, page, started);
-      }
+      const transferMode = receive === null
+        ? await BrowserShareFlow.download(started.link, expected)
+        : await receive(started.link, expected);
 
-      const transferMode = await BrowserShareFlow.download(started.link, expected);
       const finished = await page.evaluate('shareProbe.finish()');
 
       assert.equal(finished.returnCode, 0, 'FFL in the page should exit cleanly after the download');
