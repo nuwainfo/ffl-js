@@ -21,6 +21,7 @@ import { GuestConfiguration } from './configuration.js';
 import { UnkernelAPEHost } from './host.js';
 import { BrowserSenderBridge } from './rtc_bridge.js';
 import { RelaySelection } from './relay_selection.js';
+import { GuestNetwork } from './network.js';
 
 // The unkernel Linux guest FFL runs in: it boots the VM, installs ffl.com,
 // serves FFL's browser WebRTC backend, and mounts share sources.
@@ -123,13 +124,14 @@ export class FFLGuest {
       BrowserAssets.loadBytes(ffl, 'ffl.com', signal),
     ]);
 
+    const guestNetwork = new GuestNetwork(sdkModule, network.wisp, onLog);
     const vm = await sdkModule.createKernel({
       kernel: kernelBytes,
       distro: FFLGuest._distroDisk(distroBytes, sdkModule),
       memoryMiB,
       cpus: 1,
       worker: false,
-      net: sdkModule.wispBackend(network.wisp),
+      net: guestNetwork.backend,
       signal: signal ?? undefined,
       log: onLog,
     });
@@ -142,13 +144,14 @@ export class FFLGuest {
       throw error;
     }
 
-    return new FFLGuest(vm, onLog, network.relay, guestConfiguration);
+    return new FFLGuest(vm, onLog, network.relay, guestConfiguration, guestNetwork);
   }
 
-  constructor(vm, log, relay = null, configuration = new GuestConfiguration({})) {
+  constructor(vm, log, relay, configuration, network) {
     this.vm = vm;
     this.log = log;
     this._relay = relay;
+    this._network = network;
     this._transportListeners = new Set();
     this._bridge = new BrowserSenderBridge(vm, {
       onTransport: (transport) => this._notifyTransport(transport),
@@ -163,6 +166,14 @@ export class FFLGuest {
 
   get relay() {
     return this._relay;
+  }
+
+  get connectionState() {
+    return this._network.state;
+  }
+
+  onConnectionState(listener) {
+    return this._network.subscribe(listener);
   }
 
   _notifyTransport(transport) {

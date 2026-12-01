@@ -207,6 +207,13 @@ export class BrowserPage {
     await this._browser.send('Network.setBlockedURLs', { urls }, this._sessionId);
   }
 
+  async setOffline(offline) {
+    await this._browser.send('Network.enable', {}, this._sessionId);
+    await this._browser.send('Network.emulateNetworkConditions', {
+      offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
+    }, this._sessionId);
+  }
+
   setViewport(width, height) {
     return this._browser.send('Emulation.setDeviceMetricsOverride', {
       width, height, deviceScaleFactor: 2, mobile: true,
