@@ -62,6 +62,7 @@ class PlaygroundPage {
     await this.page.waitFor('/ffl\\.com PID .* stdout/.test(document.getElementById("runtimeReport").value)');
     const report = await this.page.evaluate('document.getElementById("runtimeReport").value');
     assert.match(report, /Share session started: PID/, 'Show the actual FFL process during sharing');
+    assert.match(report, /Screen wake lock: (acquired|unavailable|request failed)/, 'Attempt to keep the screen awake during a share');
     assert.ok(!report.includes(result.link), 'Do not expose the full sharing link in the diagnostic report');
 
     return result;
@@ -83,6 +84,10 @@ class PlaygroundPage {
     await this.page.waitFor('document.getElementById("stop").disabled');
     await this.page.waitFor('/Final session state: PID/.test(document.getElementById("runtimeReport").value)');
     assert.ok(await this.page.evaluate('!document.getElementById("runtimeDetails").hidden'), 'Keep logs after the share ends');
+    const report = await this.page.evaluate('document.getElementById("runtimeReport").value');
+    if (report.includes('Screen wake lock: acquired')) {
+      assert.match(report, /Screen wake lock: released/, 'Release the screen lock when sharing stops');
+    }
   }
 }
 
