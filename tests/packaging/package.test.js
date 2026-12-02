@@ -112,6 +112,29 @@ test('npm pack installs into a clean project and runs bundled ffl.com', async ()
   );
 
   assert.equal(installedPackage.dependencies, undefined);
+  assert.match(installedPackage.description, /Node\.js and browsers/i,
+    'Describe both supported application runtimes');
+  assert.deepEqual(installedPackage.repository, {
+    type: 'git', url: 'git+https://github.com/nuwainfo/ffl-js.git',
+  }, 'Expose the source repository in npm');
+  assert.equal(installedPackage.homepage, 'https://ffl-js.fastfilelink.com/',
+    'Expose the public Playground in npm');
+  assert.equal(installedPackage.bugs?.url, 'https://github.com/nuwainfo/ffl-js/issues',
+    'Expose the project issue tracker in npm');
+
+  const installedReadme = await readFile(
+    join(consumerDirectory, 'node_modules', '@nuwainfo', 'ffl-js', 'README.md'),
+    'utf8',
+  );
+  const links = [...installedReadme.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]);
+  assert.ok(links.includes('https://github.com/nuwainfo/ffl-js/blob/main/guides/browser.md'),
+    'The npm README links directly to the browser integration guide');
+  assert.ok(links.includes('https://github.com/nuwainfo/ffl-js/blob/main/guides/development.md'),
+    'The npm README links directly to the developer guide');
+  assert.ok(links.includes('https://github.com/nuwainfo/ffl-js/blob/main/binding/README.md'),
+    'The npm README links directly to the binding guide');
+  assert.ok(links.every((link) => /^https:\/\//.test(link) || link.startsWith('#')),
+    'Documentation links remain usable outside a repository checkout');
 
   const installedAddon = await readFile(join(
     consumerDirectory, 'node_modules', '@nuwainfo', 'ffl-js', 'src', 'ffl', 'browser', 'addons', 'Browser.py',
