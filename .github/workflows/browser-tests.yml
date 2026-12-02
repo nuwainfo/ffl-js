@@ -25,6 +25,18 @@ jobs:
       - run: npm run test:types
       - run: npm run test:packaging
 
+  native-transfer:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify native CLI and file transfers
+        run: node --test --test-concurrency=1 tests/real/ffl.test.js tests/real/transfer.test.js tests/real/e2ee.test.js tests/real/relay.test.js
+
   browser-selection:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -10,9 +10,9 @@ export const PUBLIC_CONFIGURATION = Object.freeze({});
 // The matching APE is published with the Playground, avoiding a cross-origin
 // download from GitHub Raw. The content-addressed path is immutable; the SDK
 // still verifies its SHA-256 before running it.
-const SDK_REVISION = '1d01676503e1a1b063f2962b17b90e80f2b2ec94';
-const ENGINE_REVISION = 'fb7957d201f0f38fad0e31d7177b5ab06429a666';
-const ENGINE_DIRECTORY = 'runtime-assets/847d0fbef704dc069b41019fc21086150a5b8e194bafbbf0e25e3dd50dfcfd18/';
+const SDK_REVISION = '39a763ff29280061e91714005ff0449fbf686ec5';
+const ENGINE_REVISION = '39a763ff29280061e91714005ff0449fbf686ec5';
+const ENGINE_DIRECTORY = 'runtime-assets/1de780e5cc6827366a6cf13cb8acdad4711d3ccedb09bd1580b03dae344e0fde/';
 export const PUBLIC_SDK = Object.freeze({
   url: new URL(`./sdk/${SDK_REVISION}/ffl/browser/index.js`, import.meta.url).href,
   ffl: new URL(`${ENGINE_DIRECTORY}ffl.com`, import.meta.url).href,

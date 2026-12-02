@@ -2,7 +2,7 @@
 import { APEClient } from './_runtime.js';
 
 export const BINARY_NAME = 'ffl.com';
-export const BINARY_SHA256 = '847d0fbef704dc069b41019fc21086150a5b8e194bafbbf0e25e3dd50dfcfd18';
+export const BINARY_SHA256 = '1de780e5cc6827366a6cf13cb8acdad4711d3ccedb09bd1580b03dae344e0fde';
 export const BINARY_URL = new URL('./bin/ffl.com', import.meta.url);
 export const OPERATIONS = {
   "share": {
