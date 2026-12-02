@@ -10,7 +10,7 @@ export const PUBLIC_CONFIGURATION = Object.freeze({});
 // The matching APE is published with the Playground, avoiding a cross-origin
 // download from GitHub Raw. The content-addressed path is immutable; the SDK
 // still verifies its SHA-256 before running it.
-const SDK_REVISION = 'b2c6ff2bb57410d684f4d6eebc812ab2d21891da';
+const SDK_REVISION = '6e09b32206c978a0ee0cddd2b84799153296cf61';
 const ENGINE_REVISION = 'fb7957d201f0f38fad0e31d7177b5ab06429a666';
 const ENGINE_DIRECTORY = 'runtime-assets/847d0fbef704dc069b41019fc21086150a5b8e194bafbbf0e25e3dd50dfcfd18/';
 export const PUBLIC_SDK = Object.freeze({
