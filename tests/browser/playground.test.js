@@ -62,6 +62,7 @@ class PlaygroundPage {
     await this.page.waitFor('/ffl\\.com PID .* stdout/.test(document.getElementById("runtimeReport").value)');
     const report = await this.page.evaluate('document.getElementById("runtimeReport").value');
     assert.match(report, /Share session started: PID/, 'Show the actual FFL process during sharing');
+    assert.match(report, /Screen wake lock: (acquired|unavailable|request failed)/, 'Attempt to keep the screen awake during a share');
     assert.ok(!report.includes(result.link), 'Do not expose the full sharing link in the diagnostic report');
 
     return result;
@@ -83,6 +84,10 @@ class PlaygroundPage {
     await this.page.waitFor('document.getElementById("stop").disabled');
     await this.page.waitFor('/Final session state: PID/.test(document.getElementById("runtimeReport").value)');
     assert.ok(await this.page.evaluate('!document.getElementById("runtimeDetails").hidden'), 'Keep logs after the share ends');
+    const report = await this.page.evaluate('document.getElementById("runtimeReport").value');
+    if (report.includes('Screen wake lock: acquired')) {
+      assert.match(report, /Screen wake lock: released/, 'Release the screen lock when sharing stops');
+    }
   }
 }
 
@@ -171,4 +176,47 @@ test('a sender sees an interrupted share rather than a stale link after losing c
   await playground.share('Interrupted browser share');
   await playground.interrupt();
   await playground.stop();
+});
+
+test('a developer can discover recipient branding without expanding the main Playground layout', {
+  skip: BROWSER === null && 'set FFL_TEST_BROWSER',
+  timeout: 30000,
+}, async (context) => {
+  const server = await RepositoryServer.start();
+  context.after(() => server.close());
+  const browser = await HeadlessBrowser.launch(BROWSER);
+  context.after(() => browser.close());
+
+  const page = await browser.openPage(`${server.origin}/docs/`, async (page) => {
+    await page.setViewport(390, 844);
+  });
+  const initial = await page.evaluate(`(() => {
+    const section = document.getElementById('brandingHelp');
+    return {
+      collapsed: section?.open === false,
+      label: section?.querySelector('summary')?.textContent.trim(),
+      exampleVisible: Boolean(section?.querySelector('pre')?.getClientRects().length),
+    };
+  })()`);
+
+  assert.equal(initial.label, 'Want to customize the download page?');
+  assert.ok(initial.collapsed && !initial.exampleVisible, 'Keep the branding instructions compact by default');
+
+  await page.evaluate('document.querySelector("#brandingHelp summary").click()');
+  const expanded = await page.evaluate(`(() => {
+    const section = document.getElementById('brandingHelp');
+    return {
+      open: section.open,
+      example: section.querySelector('pre').textContent,
+      exampleVisible: section.querySelector('pre').getClientRects().length > 0,
+      reference: section.querySelector('a').href,
+    };
+  })()`);
+
+  assert.ok(expanded.open && expanded.exampleVisible, 'Show the example when requested');
+  assert.match(expanded.example, /configuration:\s*\{\s*brand:\s*\{/);
+  assert.equal(expanded.reference, 'https://github.com/nuwainfo/ffl/wiki/White-label-Configuration');
+
+  await page.evaluate('document.querySelector("#brandingHelp summary").click()');
+  assert.ok(await page.evaluate('!document.getElementById("brandingHelp").open'), 'The developer can collapse the instructions again');
 });

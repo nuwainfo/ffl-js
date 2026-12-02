@@ -123,6 +123,20 @@
       <details class="advanced"><summary>No bundler? Import the browser SDK</summary>
         <div class="codeblock"><div class="codehead"><span>ES module · Browser</span><button id="copyCDN">Copy</button></div><pre><code id="cdnCode"></code></pre></div>
       </details>
+      <details id="brandingHelp" class="advanced">
+        <summary>Want to customize the download page?</summary>
+        <p>Set your brand name, logo and colors through <code>configuration.brand</code> when creating the SDK client.</p>
+        <div class="codeblock"><pre><code>const ffl = await createFFL({
+  configuration: {
+    brand: {
+      title: 'My Studio',
+      whiteLabelName: 'My Studio',
+      headerColor: '#172554'
+    }
+  }
+});</code></pre></div>
+        <p><a href="https://github.com/nuwainfo/ffl/wiki/White-label-Configuration">FFL branding documentation</a> · <a href="https://github.com/nuwainfo/ffl-js/blob/main/guides/browser.md#customize-the-recipient-experience">Browser SDK guide</a></p>
+      </details>
       <div class="notes">
         <div class="note"><strong>Permissions.</strong> Your application supplies a File, Blob, folder handle, or ReadableStream. The SDK never opens a file picker itself.</div>
         <div class="note"><strong>Deployment.</strong> Use HTTPS (or localhost), a JSPI-capable browser, cross-origin isolation, and a network connection. Serve the bundled ffl.com asset with the SDK. Set COOP: same-origin and COEP: require-corp on your host.</div>
@@ -131,12 +145,13 @@
     </div>
   </section>
 </main>
-<footer class="footer"><span>FastFileLink · Apache-2.0 SDK · Browser sender demo</span><span><a href="https://github.com/nuwainfo/ffl-js#browser">Browser API docs</a> · <a href="https://github.com/nuwainfo/ffl">FFL Core</a></span></footer>
+<footer class="footer"><span>FastFileLink · Apache-2.0 SDK · Browser sender demo</span><span><a href="https://github.com/nuwainfo/ffl-js/blob/main/guides/browser.md">Browser API docs</a> · <a href="https://github.com/nuwainfo/ffl">FFL Core</a></span></footer>
 </div>
 <script src="./diagnostics.js"></script>
 <script type="module">
 import { RuntimePreparation } from './runtime.js';
 import { ShareRecovery } from './share_recovery.js';
+import { ShareWakeLock } from './share_wake_lock.js';
 import { PUBLIC_CONFIGURATION, PUBLIC_SDK, PUBLIC_TUNNELS } from './config.js';
 import { RemoteSource } from './remote_source.js';
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -323,6 +338,8 @@ async function start(){
     onChange: (state) => showRecovery(job, state),
   });
   diagnostics.beginShare();
+  job.wakeLock = new ShareWakeLock((message) => diagnostics.log(message));
+  job.wakeLock.start();
   run=job;update();el.linkBox.hidden=true;el.link.value='';el.transport.textContent='';el.relayInfo.textContent='';el.networkDetail.textContent='';el.progressBox.hidden=true;el.progressText.textContent='';el.sourceProgress.textContent='';
   try{
     const ffl=await ensureClient(network,job);if(job.stopped)return;
@@ -388,6 +405,7 @@ async function start(){
     }
   }catch(e){if(!job.stopped)reportShareError('Could not complete share', e);}
   finally {
+    await job.wakeLock.close();
     job.unsubscribe?.();
     clientNeedsReset ||= job.recovery.needsReset;
     job.recovery.close();
@@ -408,7 +426,7 @@ async function start(){
   }
 }
 el.share.onclick=start;
-el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){reportShareError('Could not stop the share', e);}};
+el.stop.onclick=async()=>{const job=run;if(!job||job.stopped)return;job.stopped=true;void job.wakeLock.close();job.abort.abort();status('Stopping…','active');update();try{if(job.session)await job.session.stop();else if(client){const old=client;client=null;clientNetworkKey=null;await old.close();}}catch(e){reportShareError('Could not stop the share', e);}};
 async function bootstrap(){
   diagnostics.stage('Checking browser compatibility');
   if (typeof WebAssembly === 'undefined' || typeof WebAssembly.Suspending !== 'function' || typeof WebAssembly.promising !== 'function') {

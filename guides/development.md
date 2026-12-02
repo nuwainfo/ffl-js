@@ -97,6 +97,8 @@ The public application is hosted on GitHub Pages at the [official Playground URL
 
 [docs/config.js](../docs/config.js) is the deployment configuration: `PUBLIC_TUNNELS` selects the relay candidates (automatic discovery by default), `PUBLIC_CONFIGURATION` supplies recipient branding and ICE configuration, and `PUBLIC_SDK` identifies the published SDK and engine assets. The [scoped service worker](../docs/coi-sw.js) supplies the navigation isolation headers and the page reloads once to activate it.
 
+During an active share, the Playground requests a screen wake lock to prevent automatic screen sleep, reacquires it when the page becomes visible, and releases it on stop or exit. Sharing remains available when the browser declines the request. Background execution still depends on browser and operating system policy.
+
 The Playground prepares runtime assets ahead of sharing without starting an idle guest; data-saver browsers defer preparation. Its engine loader fetches content-addressed segments with independent retries and verifies their hashes and the assembled executable. The pinned CDN mirror provides an alternate source. The connection recovery component distinguishes guest connectivity from link availability: it withholds interrupted links, verifies with a non-downloading HEAD request when visible, and starts a fresh guest for the next share after an interruption. Successful verification requires a readable FFL response header under CORS.
 
 ### Publish a new SDK or engine revision
