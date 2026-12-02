@@ -39,7 +39,7 @@ export class FFLGuest {
       PYTHONUNBUFFERED: '1',
       // The guest has no reachable listening socket for direct TCP P2P.
       DISABLE_P2P: '1',
-      FFL_WEBRTC_SENDER_BACKEND: 'browser',
+      FFL_WEBRTC_SENDER_BACKEND_PATH: 'addons.Browser.BrowserRTCPeer',
       FFL_RTC_BRIDGE_TOKEN: bridgeToken,
       // One encrypted transfer chunk must fit one DataChannel message.
       TRANSFER_CHUNK_SIZE: '49152',
@@ -138,7 +138,7 @@ export class FFLGuest {
 
     try {
       await FFLGuest._installBinary(vm, fflBytes);
-      await guestConfiguration.install(vm);
+      await guestConfiguration.install(vm, signal);
     } catch (error) {
       await vm.stop();
       throw error;

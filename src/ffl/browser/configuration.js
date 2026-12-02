@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2025-2026 FastFileLink contributors
 
+import { BrowserAssets } from './assets.js';
 import { SourceTreeFs } from './filesystem.js';
 
-// Materialize native FFL JSON files in the isolated guest before FFL starts.
-// The Core remains the owner of configuration schemas and feature policy.
+// Install the SDK-owned Browser addon and native configuration before FFL starts.
+// The caller supplies intent; the guest owns filesystem and addon activation.
 export class GuestConfiguration {
   static DIRECTORY = '/root/.fastfilelink';
 
   static _MOUNT_POINT = '/ffl-configuration';
+
+  static _BROWSER_ADDON_URL = new URL('./addons/Browser.py', import.meta.url);
 
   static _requireObject(value, name) {
     if (value === null || typeof value !== 'object'
@@ -71,7 +74,7 @@ export class GuestConfiguration {
 
   constructor(configuration) {
     GuestConfiguration._requireKeys(configuration, ['brand', 'ice'], 'configuration');
-    this._files = [];
+    this._files = [GuestConfiguration._file('addons.json', { extra_addons: ['Browser'] }, 'Browser addon')];
 
     if ('brand' in configuration) {
       this._files.push(GuestConfiguration._brandFile(configuration.brand));
@@ -83,23 +86,23 @@ export class GuestConfiguration {
   }
 
   get environment() {
-    return this._files.length === 0 ? {} : {
-      FFL_STORAGE_LOCATION: GuestConfiguration.DIRECTORY,
-    };
+    return { FFL_STORAGE_LOCATION: GuestConfiguration.DIRECTORY };
   }
 
-  async install(vm) {
-    if (this._files.length === 0) {
-      return;
-    }
+  async install(vm, signal = null) {
+    const source = await BrowserAssets.loadBytes(GuestConfiguration._BROWSER_ADDON_URL, 'Browser addon', signal);
+    signal?.throwIfAborted();
 
-    const assets = await SourceTreeFs.create(this._files);
+    const addon = new File([source], 'Browser.py');
+    const assets = await SourceTreeFs.create([...this._files, addon]);
     const mount = await vm.mount(GuestConfiguration._MOUNT_POINT, assets, { readOnly: true });
 
     try {
       const result = await vm.exec('/bin/sh', [
         '-c',
-        'umask 077; mkdir -p "$1" && cp "$2"/*.json "$1/" && chmod 600 "$1"/*.json',
+        'umask 077; mkdir -p "$1/addons" && cp "$2"/*.json "$1/"'
+          + ' && cp "$2/Browser.py" "$1/addons/Browser.py"'
+          + ' && chmod 600 "$1"/*.json "$1/addons/Browser.py"',
         'sh',
         GuestConfiguration.DIRECTORY,
         GuestConfiguration._MOUNT_POINT,

@@ -6,13 +6,15 @@ import { PUBLIC_SDK } from '../docs/config.js';
 class PlaygroundSDK {
   static SHARED_MODULES = ['_operations.js', '_runtime.js', 'base.js', 'events.js', 'models.js'];
 
+  static BROWSER_ASSETS = ['browser/addons/Browser.py'];
+
   static async run(check) {
     const source = new URL('../src/ffl/', import.meta.url);
     const destination = new URL('../', PUBLIC_SDK.url);
     const browserFiles = (await readdir(new URL('browser/', source)))
       .filter((name) => name.endsWith('.js')).map((name) => 'browser/' + name);
 
-    for (const name of [...this.SHARED_MODULES, ...browserFiles]) {
+    for (const name of [...this.SHARED_MODULES, ...browserFiles, ...this.BROWSER_ASSETS]) {
       const bytes = await readFile(new URL(name, source));
       const target = new URL(name, destination);
       if (check) {
