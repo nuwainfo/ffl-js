@@ -39,7 +39,7 @@ jobs:
           test -x "$browser"
           "$browser" --version
           echo "FFL_TEST_BROWSER=$browser" >> "$GITHUB_ENV"
-      - run: node --test tests/browser/relay_selection.test.js tests/browser/network_recovery.test.js
+      - run: node --test tests/browser/relay_selection.test.js tests/browser/network_recovery.test.js tests/browser/addon_installation.test.js
 
   browser-live:
     # Do not generate live shares for untrusted fork pull requests.
