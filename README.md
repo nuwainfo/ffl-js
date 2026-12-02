@@ -29,7 +29,7 @@ For JavaScript applications consuming the npm package:
 npm install @nuwainfo/ffl-js
 ```
 
-Use Node.js 18 or later for the native API. Browser applications require a secure, cross-origin isolated page and WebAssembly JavaScript Promise Integration (JSPI), which lets WebAssembly suspend while asynchronous JavaScript operations finish. Chrome and Edge 137 or later are supported starting points. See [Browser integration](guides/browser.md#host-the-application) for hosting requirements.
+Use Node.js 18 or later for the native API. Browser applications require a secure, cross-origin isolated page and WebAssembly JavaScript Promise Integration (JSPI), which lets WebAssembly suspend while asynchronous JavaScript operations finish. Chrome and Edge 137 or later are supported starting points. See [Browser integration](https://github.com/nuwainfo/ffl-js/blob/main/guides/browser.md#host-the-application) for hosting requirements.
 
 ### Share from Node.js
 
@@ -75,7 +75,7 @@ async function shareFile(file) {
 }
 ```
 
-[Browser integration](guides/browser.md) covers folder access, remote media, branding, network configuration and deployment.
+[Browser integration](https://github.com/nuwainfo/ffl-js/blob/main/guides/browser.md) covers folder access, remote media, branding, network configuration and deployment.
 
 ### Use the command line
 
@@ -98,7 +98,7 @@ Both runtimes provide the following methods:
 | `shareBytes(data, options)` | Binary data as a `Uint8Array` |
 | `shareStream(readable, options)` | Node.js `Readable` or browser `ReadableStream`, consumed as data arrives |
 
-Use `name` to control the recipient's filename, including the ZIP archive name when sharing multiple files. The [shared TypeScript declarations](src/ffl/base.d.ts) define the complete sharing options, including encryption, recipient authentication, receipts, transfer limits and logging. Optional-value flags accept natural JavaScript values: for example, `receipt: true` enables a receipt, and `receipt: 'me@example.com'` supplies its address.
+Use `name` to control the recipient's filename, including the ZIP archive name when sharing multiple files. The [shared TypeScript declarations](https://github.com/nuwainfo/ffl-js/blob/main/src/ffl/base.d.ts) define the complete sharing options, including encryption, recipient authentication, receipts, transfer limits and logging. Optional-value flags accept natural JavaScript values: for example, `receipt: true` enables a receipt, and `receipt: 'me@example.com'` supplies its address.
 
 ### Share session and events
 
@@ -189,14 +189,14 @@ This keeps the password out of the child process command line. An explicit `auth
 
 The engine logs at `WARNING` level by default. Set `logLevel` and `logFile` on `share()`, `download()` or `keygen()` to control diagnostics. `logLevel` also accepts a logging configuration JSON path; configure the file handler within that JSON when using this mode.
 
-For the full Node.js API, see [client.d.ts](src/ffl/client.d.ts) and [session/result types](src/ffl/models.d.ts).
+For the full Node.js API, see [client.d.ts](https://github.com/nuwainfo/ffl-js/blob/main/src/ffl/client.d.ts) and [session/result types](https://github.com/nuwainfo/ffl-js/blob/main/src/ffl/models.d.ts).
 
 ## Development and maintenance
 
 The repository is the source of truth for the SDK, with TypeScript declarations alongside its JavaScript implementation. The generated binding translates operations into FFL CLI commands, while the handwritten SDK manages application-facing behavior.
 
-Start with the [developer guide](guides/development.md) for the source layout, local Playground, test workflow and deployment. The [binding guide](binding/README.md) defines the engine update and binding generation procedure.
+Start with the [developer guide](https://github.com/nuwainfo/ffl-js/blob/main/guides/development.md) for the source layout, local Playground, test workflow and deployment. The [binding guide](https://github.com/nuwainfo/ffl-js/blob/main/binding/README.md) defines the engine update and binding generation procedure.
 
 ## License
 
-Apache-2.0. See the [LICENSE](LICENSE) and the license notices of bundled components.
+Apache-2.0. See the [LICENSE](https://github.com/nuwainfo/ffl-js/blob/main/LICENSE) and the license notices of bundled components.
