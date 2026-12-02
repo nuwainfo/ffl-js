@@ -31,8 +31,41 @@ jobs:
           npm view @nuwainfo/ffl-js dist-tags --json --registry=https://registry.npmjs.org/
           npm pack @nuwainfo/ffl-js@0.3.0 --ignore-scripts --registry=https://registry.npmjs.org/ --pack-destination "$RUNNER_TEMP"
           tar -xzf "$RUNNER_TEMP/nuwainfo-ffl-js-0.3.0.tgz" -C "$RUNNER_TEMP"
-          diff -qr src/ffl "$RUNNER_TEMP/package/src/ffl"
-          cmp README.md "$RUNNER_TEMP/package/README.md"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          package = Path(os.environ["RUNNER_TEMP"]) / "package"
+          source = Path("src/ffl")
+          paths = {p.relative_to(source) for p in source.rglob("*") if p.is_file()}
+          published = {p.relative_to(package / source) for p in (package / source).rglob("*") if p.is_file()}
+          assert paths == published, (paths - published, published - paths)
+          normalized = []
+          for path in sorted([source / p for p in paths] + [Path("README.md"), Path("LICENSE")]):
+              original = path.read_bytes()
+              installed = (package / path).read_bytes()
+              if original == installed:
+                  continue
+              if path.suffix in {".js", ".ts", ".py", ".md"} or path.name == "LICENSE":
+                  if original.replace(b"\r\n", b"\n") == installed.replace(b"\r\n", b"\n"):
+                      normalized.append(str(path))
+                      continue
+              raise AssertionError(f"Published content differs beyond line endings: {path}")
+          print("Identical after CRLF normalization:", normalized)
+          expected = json.loads(Path("package.json").read_text())
+          actual = json.loads((package / "package.json").read_text())
+          assert expected == actual, "Published package.json differs"
+          print("All SDK files, binary, README, LICENSE and package metadata match.")
+          print("Published binary mode:", oct((package / "src/ffl/bin/ffl.com").stat().st_mode & 0o777))
+          PY
+          mkdir "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/nuwainfo-ffl-js-0.3.0.tgz"
+          npx --no-install ffl-js --version
+          node --input-type=module -e "import { version } from '@nuwainfo/ffl-js'; console.log(await version())"
+          cd "$GITHUB_WORKSPACE"
           sha256sum "$RUNNER_TEMP/package/src/ffl/bin/ffl.com"
       - name: Create GitHub release for published source
         env:
