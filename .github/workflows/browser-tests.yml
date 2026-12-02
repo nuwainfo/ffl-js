@@ -92,7 +92,7 @@ jobs:
           body="$(mktemp)"
           trap 'rm -f "$headers" "$body"' EXIT
           curl --silent --show-error --max-time 20 \
-            --header 'Origin: https://nuwainfo.github.io' \
+            --header 'Origin: https://ffl-js.fastfilelink.com' \
             --dump-header "$headers" --output "$body" "$FFL_TEST_TUNNELS_API"
           grep -Ei '^(HTTP/|content-type:|access-control-allow-origin:|vary:)' "$headers"
           node --input-type=module - "$body" <<'NODE'
