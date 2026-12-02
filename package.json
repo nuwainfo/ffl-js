@@ -1,8 +1,16 @@
 {
   "name": "@nuwainfo/ffl-js",
   "version": "0.3.0",
-  "description": "Node.js binding for FastFileLink, backed by the portable ffl.com APE",
+  "description": "FastFileLink JavaScript SDK for Node.js and browsers, powered by the portable FFL engine",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nuwainfo/ffl-js.git"
+  },
+  "homepage": "https://ffl-js.fastfilelink.com/",
+  "bugs": {
+    "url": "https://github.com/nuwainfo/ffl-js/issues"
+  },
   "type": "module",
   "main": "./src/ffl/index.js",
   "types": "./src/ffl/index.d.ts",
