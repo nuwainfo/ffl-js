@@ -27,7 +27,12 @@ class BrowserAddonFlow {
           '-c',
           'cd /root/.fastfilelink && test -f addons/Browser.py && cat addons.json && cat brand.json && cat ice.json',
         ], { user: 'root' });
-        return { exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr };
+        const addon = await client.vm.exec('/bin/cat', ['/root/.fastfilelink/addons/Browser.py'], { user: 'root' });
+        const expected = await fetch('/src/ffl/browser/addons/Browser.py');
+        return {
+          exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr,
+          addonExitCode: addon.exitCode, addonSource: addon.stdout, expectedSource: await expected.text(),
+        };
       } finally {
         await client.close();
       }
@@ -37,6 +42,9 @@ class BrowserAddonFlow {
     assert.match(installed.stdout, /"extra_addons":\s*\[\s*"Browser"\s*\]/, 'Enable the external Browser addon');
     assert.match(installed.stdout, /"title":\s*"Studio"/, 'Preserve the developer\'s branding');
     assert.match(installed.stdout, /"ice_servers"/, 'Preserve the developer\'s ICE configuration');
+
+    assert.equal(installed.addonExitCode, 0, 'The installed Browser addon should be readable in the guest');
+    assert.equal(installed.addonSource, installed.expectedSource, 'Install the exact SDK-owned Python backend');
   }
 }
 

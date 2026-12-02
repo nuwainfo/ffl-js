@@ -112,6 +112,12 @@ test('npm pack installs into a clean project and runs bundled ffl.com', async ()
   );
 
   assert.equal(installedPackage.dependencies, undefined);
+
+  const installedAddon = await readFile(join(
+    consumerDirectory, 'node_modules', '@nuwainfo', 'ffl-js', 'src', 'ffl', 'browser', 'addons', 'Browser.py',
+  ));
+  const sourceAddon = await readFile(join(projectRoot, 'src', 'ffl', 'browser', 'addons', 'Browser.py'));
+  assert.deepEqual(installedAddon, sourceAddon, 'The installed SDK must include its Browser backend source');
   if (process.platform !== 'win32') {
     const binary = await stat(
       join(consumerDirectory, 'node_modules', '@nuwainfo', 'ffl-js', 'src', 'ffl', 'bin', 'ffl.com'),

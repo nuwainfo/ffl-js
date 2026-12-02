@@ -212,6 +212,8 @@ const result = await raw(['download', '--help']);
 
 ## Browser
 
+The browser SDK installs its own `addons/Browser.py` and `addons.json` into the isolated guest before starting FFL. It selects the peer implementation with `FFL_WEBRTC_SENDER_BACKEND_PATH=addons.Browser.BrowserRTCPeer`. The Core must support fully qualified sender class paths; use a matching rebuilt `ffl.com`. Native senders retain the Core default. These are internal SDK settings, not public configuration options.
+
 [Open the browser playground](https://nuwainfo.github.io/ffl-js/) (GitHub Pages, once enabled). It uses a pinned SDK revision and includes file/folder sharing, URL streaming, sample playlists, transfer status, and copyable integration examples. Network connectivity is selected automatically.
 
 `@nuwainfo/ffl-js/browser` runs the same `ffl.com` in the page and shares what the page
