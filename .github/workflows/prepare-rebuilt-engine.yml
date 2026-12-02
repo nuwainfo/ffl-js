@@ -1,0 +1,50 @@
+name: Prepare rebuilt FFL engine
+on:
+  push:
+    branches: [feature/browser-addon-backend]
+    paths:
+      - .github/workflows/prepare-rebuilt-engine.yml
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/feature/browser-addon-backend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/browser-addon-backend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify supplied binary and APEBind release
+        run: |
+          echo '1de780e5cc6827366a6cf13cb8acdad4711d3ccedb09bd1580b03dae344e0fde  src/ffl/bin/ffl.com' | sha256sum -c -
+          chmod +x src/ffl/bin/ffl.com
+          ./src/ffl/bin/ffl.com --version
+          curl --fail --silent --show-error --location --retry 3 https://github.com/nuwainfo/apebind/releases/download/v0.6.0/apebind.com -o "$RUNNER_TEMP/apebind.com"
+          echo "137387a4c220acd5bdd1f33cdb9c59f47d64479e810634bc8ba2b4068f9c30b5  $RUNNER_TEMP/apebind.com" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/apebind.com"
+          echo "APEBIND=$RUNNER_TEMP/apebind.com" >> "$GITHUB_ENV"
+      - name: Refresh CLI evidence and generate bindings
+        run: |
+          cp src/ffl/bin/ffl.com "$RUNNER_TEMP/ffl.com"
+          sh scripts/inspect.sh "$RUNNER_TEMP/ffl.com"
+          sh scripts/regenerate.sh "$RUNNER_TEMP/ffl.com"
+          echo '1de780e5cc6827366a6cf13cb8acdad4711d3ccedb09bd1580b03dae344e0fde  src/ffl/bin/ffl.com' | sha256sum -c -
+          chmod +x src/ffl/bin/ffl.com
+          git diff --stat
+          git diff -- binding/ffl.discovered.apebind.yaml
+          git diff -- src/ffl/_operations.js
+      - name: Generate content-addressed engine and commit
+        run: |
+          node scripts/prepare-playground-engine.js
+          cp src/ffl/bin/ffl.com docs/runtime-assets/1de780e5cc6827366a6cf13cb8acdad4711d3ccedb09bd1580b03dae344e0fde/ffl.com
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add binding/ffl.discovered.apebind.yaml src/ffl docs/runtime-assets/1de780e5cc6827366a6cf13cb8acdad4711d3ccedb09bd1580b03dae344e0fde
+          git commit -m "Regenerate bindings and engine assets for FFL revision 20257"
+          git push origin HEAD:refs/heads/feature/browser-addon-backend
