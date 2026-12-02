@@ -1,21 +1,23 @@
 # FastFileLink JavaScript SDK
 
-[FastFileLink (FFL)](https://github.com/nuwainfo/ffl) creates a share link that a recipient can open to download files. This project brings that capability to JavaScript applications, so a Node.js service or a browser page can share files, generated content, and streams through the same FFL engine.
+JavaScript binding and SDK for [FastFileLink (FFL)](https://github.com/nuwainfo/ffl), for Node.js and the browser.
 
-**[Try the browser Playground](https://ffl-js.fastfilelink.com/)** — share a local file or folder, or stream a URL, and explore the integration examples.
+**Turn any file, folder, or stream your application can read into a shareable HTTPS link, with direct peer-to-peer (P2P) delivery.** Share data from where it lives, without first uploading it to cloud storage. Recipients can open the link in a compatible browser or use an FFL client, with HTTP(S) delivery available to standard HTTP clients where the share settings permit.
+
+**[Try the browser Playground](https://ffl-js.fastfilelink.com/)** — share files, folders or streams over WebRTC directly from your browser.
 
 ## How it works
 
 The SDK exposes JavaScript methods for starting a share, observing transfer events, and managing its lifetime. FFL Core handles the sharing protocol, transfer modes, authentication, and end-to-end encryption (E2EE).
 
-The npm package includes `ffl.com`, an Actually Portable Executable (APE) containing the FFL engine. Both runtimes use this executable.
+| Runtime | Capabilities |
+| --- | --- |
+| Node.js | Share and download through native TCP/QUIC P2P between compatible FFL peers or WebRTC; generate recipient keys and invoke the FFL CLI. |
+| Browser | Share files, folders, text, bytes and streams using the browser's own WebRTC connection, including transfers to native FFL clients. |
 
-| Runtime | How FFL runs | Capabilities |
-| --- | --- | --- |
-| Node.js | Native child process | Share, download, generate recipient keys, invoke FFL CLI |
-| Browser | Linux guest (virtual machine) provided by [unkernel](https://github.com/pithings/unkernel), running inside the page through WebAssembly | Share files, folders, text, bytes, and streams |
+FFL negotiates the transfer path automatically. Direct P2P carries the file data from sender to recipient without a relay carrying the payload. Relay fallback is available when peers cannot connect directly.
 
-In the browser, unkernel supplies the execution environment for FFL, while the page supplies file access and network connectivity. The SDK adapts these platform-specific services to a shared API.
+Both runtimes use the bundled `ffl.com`, an Actually Portable Executable (APE) containing the FFL engine. Node.js runs it as a child process; the browser runs it in a WebAssembly-based Linux guest provided by [unkernel](https://github.com/pithings/unkernel). The SDK adapts platform-specific services to a shared API.
 
 The package has no runtime npm dependencies. The browser runtime loads its required engine and virtual machine assets when the application prepares a client.
 
@@ -50,9 +52,13 @@ try {
 }
 ```
 
+<a id="browser"></a>
+
 ### Share from a browser
 
-Import the browser entry point and provide a file selected by the user. The application can pass a `File` obtained from a file input or drag-and-drop event:
+**Embed WebRTC P2P file sharing in your web application.** A video editor can share its generated video, a local-first application can share its files, and any page can share an accessible `ReadableStream`. The SDK creates the HTTPS download link and handles the WebRTC connection negotiation and recipient download page. With direct WebRTC, file bytes travel straight from the sending page to the recipient, saving server bandwidth and avoiding a cloud-storage upload. Recipients using a compatible browser need no additional SDK or installation.
+
+Import the browser entry point and provide a `File` obtained from a file input or drag-and-drop event:
 
 ```js
 import { createFFL } from '@nuwainfo/ffl-js/browser';

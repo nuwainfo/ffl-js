@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Developer guide](development.md)
 
-The browser SDK lets a web application share its own data through FastFileLink. The application grants access to the data, the SDK prepares the guest environment, and FFL creates the share link. See the [browser quick start](../README.md#share-from-a-browser) for the basic session lifecycle.
+The browser SDK lets a web application publish an HTTPS share link for files, folders and streams it can read, with WebRTC P2P delivery to a compatible browser or FFL client. The SDK manages connection negotiation and the recipient download page. See the [browser quick start](../README.md#share-from-a-browser) for the basic session lifecycle.
 
 ## Runtime and network architecture
 
@@ -11,18 +11,19 @@ flowchart LR
   A[Web application] --> B[Browser SDK]
   B --> C[unkernel Linux guest]
   C --> D[FFL Core]
-  D --> E[Bore tunnel]
-  E --> F[Recipient]
   C -. guest network .-> G[Wisp proxy]
-  G -. TCP .-> E
+  G -. TCP .-> E[Bore tunnel]
+  E -. HTTPS link and signaling .-> F[Recipient]
+  E -. HTTP fallback data .-> F
   D --> H[Browser addon]
   H --> I[Browser WebRTC]
-  I --> F
+  I == Direct P2P file data ==> F
+  I -. TURN relay .-> F
 ```
 
-- **Bore** exposes FFL's share server through a public tunnel so a recipient can reach it.
+- **Bore** exposes FFL's share server through a public tunnel for the download page and connection negotiation. It also carries file data during HTTP relay fallback.
 - **Wisp** is a WebSocket-based proxy protocol that provides outbound network connections for the Linux guest.
-- **WebRTC** is the browser's real-time peer-to-peer communication technology. The SDK uses the page's `RTCPeerConnection` for file transfers, with TURN (a relay service for WebRTC) when required. FFL also supports an HTTP relay transfer.
+- **WebRTC** is the browser's real-time peer-to-peer communication technology. The SDK uses the page's `RTCPeerConnection` to send file data directly, bypassing Bore and Wisp on a direct WebRTC path. TURN (a relay service for WebRTC) and HTTP relay are available when direct connectivity is unavailable.
 
 The SDK discovers a matching Bore/Wisp pair automatically. The Browser addon delegates WebRTC operations to JavaScript in the host page; FFL Core continues to own the sharing and transfer logic. Implementation boundaries are described in the [developer guide](development.md#browser-backend-boundary).
 
