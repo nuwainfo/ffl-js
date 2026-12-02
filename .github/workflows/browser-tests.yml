@@ -25,6 +25,18 @@ jobs:
       - run: npm run test:types
       - run: npm run test:packaging
 
+  native-transfer:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify native CLI and file transfers
+        run: node --test --test-concurrency=1 tests/real/ffl.test.js tests/real/transfer.test.js tests/real/e2ee.test.js tests/real/relay.test.js
+
   browser-selection:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -39,7 +51,7 @@ jobs:
           test -x "$browser"
           "$browser" --version
           echo "FFL_TEST_BROWSER=$browser" >> "$GITHUB_ENV"
-      - run: node --test tests/browser/relay_selection.test.js tests/browser/network_recovery.test.js
+      - run: node --test tests/browser/relay_selection.test.js tests/browser/network_recovery.test.js tests/browser/addon_installation.test.js
 
   browser-live:
     # Do not generate live shares for untrusted fork pull requests.
@@ -80,7 +92,7 @@ jobs:
           body="$(mktemp)"
           trap 'rm -f "$headers" "$body"' EXIT
           curl --silent --show-error --max-time 20 \
-            --header 'Origin: https://nuwainfo.github.io' \
+            --header 'Origin: https://ffl-js.fastfilelink.com' \
             --dump-header "$headers" --output "$body" "$FFL_TEST_TUNNELS_API"
           grep -Ei '^(HTTP/|content-type:|access-control-allow-origin:|vary:)' "$headers"
           node --input-type=module - "$body" <<'NODE'

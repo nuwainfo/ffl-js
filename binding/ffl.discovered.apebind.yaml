@@ -406,15 +406,13 @@ commands:
     multiple: false
     value_optional: false
     choices:
-    - cloudflare
-    - cloudflare-goodsfind
     - default
     - default:tcp
     - default:web
     - default:loopback
     - default:lan
-    help: 'Set preferred tunnel for future runs. Available: cloudflare, cloudflare-goodsfind,
-      default, default:tcp, default:web, default:loopback, default:lan'
+    help: 'Set preferred tunnel for future runs. Available: default, default:tcp,
+      default:web, default:loopback, default:lan'
 - path:
   - download
   summary: ''

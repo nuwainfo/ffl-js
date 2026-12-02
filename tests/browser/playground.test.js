@@ -177,3 +177,46 @@ test('a sender sees an interrupted share rather than a stale link after losing c
   await playground.interrupt();
   await playground.stop();
 });
+
+test('a developer can discover recipient branding without expanding the main Playground layout', {
+  skip: BROWSER === null && 'set FFL_TEST_BROWSER',
+  timeout: 30000,
+}, async (context) => {
+  const server = await RepositoryServer.start();
+  context.after(() => server.close());
+  const browser = await HeadlessBrowser.launch(BROWSER);
+  context.after(() => browser.close());
+
+  const page = await browser.openPage(`${server.origin}/docs/`, async (page) => {
+    await page.setViewport(390, 844);
+  });
+  const initial = await page.evaluate(`(() => {
+    const section = document.getElementById('brandingHelp');
+    return {
+      collapsed: section?.open === false,
+      label: section?.querySelector('summary')?.textContent.trim(),
+      exampleVisible: Boolean(section?.querySelector('pre')?.getClientRects().length),
+    };
+  })()`);
+
+  assert.equal(initial.label, 'Want to customize the download page?');
+  assert.ok(initial.collapsed && !initial.exampleVisible, 'Keep the branding instructions compact by default');
+
+  await page.evaluate('document.querySelector("#brandingHelp summary").click()');
+  const expanded = await page.evaluate(`(() => {
+    const section = document.getElementById('brandingHelp');
+    return {
+      open: section.open,
+      example: section.querySelector('pre').textContent,
+      exampleVisible: section.querySelector('pre').getClientRects().length > 0,
+      reference: section.querySelector('a').href,
+    };
+  })()`);
+
+  assert.ok(expanded.open && expanded.exampleVisible, 'Show the example when requested');
+  assert.match(expanded.example, /configuration:\s*\{\s*brand:\s*\{/);
+  assert.equal(expanded.reference, 'https://github.com/nuwainfo/ffl/wiki/White-label-Configuration');
+
+  await page.evaluate('document.querySelector("#brandingHelp summary").click()');
+  assert.ok(await page.evaluate('!document.getElementById("brandingHelp").open'), 'The developer can collapse the instructions again');
+});
