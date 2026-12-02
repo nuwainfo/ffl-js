@@ -6,7 +6,7 @@ export const PUBLIC_TUNNELS = null;
 // Optional recipient branding and ICE settings, e.g. { brand: { title: 'My Studio' } }.
 export const PUBLIC_CONFIGURATION = Object.freeze({});
 
-// Pin the Playground SDK to the tested Git commit until npm 0.3.0 is published.
+// Pin the Playground SDK to the tested Git commit for reproducible deployments.
 // The matching APE is published with the Playground, avoiding a cross-origin
 // download from GitHub Raw. The content-addressed path is immutable; the SDK
 // still verifies its SHA-256 before running it.
