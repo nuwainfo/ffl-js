@@ -57,10 +57,12 @@ class BrowserRTCBridge:
         self.lock = asyncio.Lock()
         self.requestId = 0
         self.pending = None
+
         self.readerTask = asyncio.create_task(self._readResponses())
 
     async def _readResponses(self):
         reader = self.process.stdout
+
         try:
             while True:
                 length, kind = struct.unpack('!IB', await reader.readexactly(5))
@@ -91,7 +93,6 @@ class BrowserRTCBridge:
 
             if not isinstance(error, asyncio.CancelledError):
                 self.process.stdin.close()
-
         finally:
             self.onDisconnect()
 

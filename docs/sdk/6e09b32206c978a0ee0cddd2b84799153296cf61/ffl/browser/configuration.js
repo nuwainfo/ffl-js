@@ -92,6 +92,7 @@ export class GuestConfiguration {
   async install(vm, signal = null) {
     const source = await BrowserAssets.loadBytes(GuestConfiguration._BROWSER_ADDON_URL, 'Browser addon', signal);
     signal?.throwIfAborted();
+
     const addon = new File([source], 'Browser.py');
     const assets = await SourceTreeFs.create([...this._files, addon]);
     const mount = await vm.mount(GuestConfiguration._MOUNT_POINT, assets, { readOnly: true });

@@ -22,6 +22,7 @@ class BrowserAddonFlow {
         wisp: BrowserAssets.DEFAULTS.wisp,
         configuration: ${JSON.stringify(configuration)},
       });
+
       try {
         const result = await client.vm.exec('/bin/sh', [
           '-c',
@@ -29,6 +30,7 @@ class BrowserAddonFlow {
         ], { user: 'root' });
         const addon = await client.vm.exec('/bin/cat', ['/root/.fastfilelink/addons/Browser.py'], { user: 'root' });
         const expected = await fetch('/src/ffl/browser/addons/Browser.py');
+
         return {
           exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr,
           addonExitCode: addon.exitCode, addonSource: addon.stdout, expectedSource: await expected.text(),
