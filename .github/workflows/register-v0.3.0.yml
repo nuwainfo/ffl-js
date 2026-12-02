@@ -1,0 +1,53 @@
+name: Register published npm 0.3.0 release
+on:
+  push:
+    branches: [chore/release-v0.3.0]
+    paths:
+      - .github/workflows/register-v0.3.0.yml
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ef0296330f8ef194a19e28f0aa1c59fa95c926aa
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify published npm artifact
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if test "$(npm view @nuwainfo/ffl-js@0.3.0 version --registry=https://registry.npmjs.org/)" = "0.3.0"; then
+              break
+            fi
+            sleep 10
+          done
+          test "$(npm view @nuwainfo/ffl-js@0.3.0 version --registry=https://registry.npmjs.org/)" = "0.3.0"
+          npm view @nuwainfo/ffl-js dist-tags --json --registry=https://registry.npmjs.org/
+          npm pack @nuwainfo/ffl-js@0.3.0 --ignore-scripts --registry=https://registry.npmjs.org/ --pack-destination "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/nuwainfo-ffl-js-0.3.0.tgz" -C "$RUNNER_TEMP"
+          diff -qr src/ffl "$RUNNER_TEMP/package/src/ffl"
+          cmp README.md "$RUNNER_TEMP/package/README.md"
+          sha256sum "$RUNNER_TEMP/package/src/ffl/bin/ffl.com"
+      - name: Create GitHub release for published source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.3.0 --target ef0296330f8ef194a19e28f0aa1c59fa95c926aa --title "FastFileLink JavaScript SDK v0.3.0" --notes-file - <<'NOTES'
+          JavaScript SDK for Node.js and browsers, powered by FFL Core v4.2.5 (20257).
+
+          - Browser sharing with unkernel and browser-native WebRTC; automatic paired Bore/Wisp discovery.
+          - File, folder, text, byte and stream sharing, recipient branding, and ICE configuration.
+          - Browser-owned WebRTC addon with a shared Core sender interface.
+          - Playground with verified runtime assets, connection diagnostics, interruption recovery and best-effort screen wake lock.
+          - Reorganized integration and maintenance guides.
+
+          Install: `npm install @nuwainfo/ffl-js@0.3.0`
+
+          [npm package](https://www.npmjs.com/package/@nuwainfo/ffl-js/v/0.3.0) · [Playground](https://ffl-js.fastfilelink.com/)
+          NOTES
