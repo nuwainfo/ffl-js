@@ -28,13 +28,7 @@ export class RuntimePreparation {
         throw new Error(`This browser cannot run file sharing: ${support.problems.join('; ')}`);
       }
 
-      // Keep the Playground independent of upstream mirror access policies.
-      // Only substitute the exact image required by this SDK revision.
-      const alpineSHA256 = '9d6c94d4bede21d514c1648d82a148b9033445de5e9cf2016ac1ba272b8ce961';
-      const distro = defaults.distro.sha256 === alpineSHA256
-        ? { url: new URL('./runtime-assets/unkernel/0.2.0-261128-df6d726/alpine.erofs', import.meta.url).href, sha256: alpineSHA256 }
-        : defaults.distro;
-      const specs = { kernel: defaults.kernel, distro, ffl: defaults.ffl };
+      const specs = { kernel: defaults.kernel, distro: defaults.distro, ffl: defaults.ffl };
       const labels = { kernel: 'runtime kernel', distro: 'system image', ffl: 'sharing engine' };
       const assets = await Promise.all(Object.entries(specs).map(async ([key, spec]) => {
         try {
