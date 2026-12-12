@@ -1,0 +1,34 @@
+name: Mirror pinned Alpine image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mirror-alpine.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify the pinned upstream release asset
+        run: |
+          set -eu
+          version=0.2.0-261128-df6d726
+          dir="docs/runtime-assets/unkernel/$version"
+          mkdir -p "$dir"
+          curl --fail --location --retry 3 --max-time 90 \
+            "https://github.com/pithings/unkernel/releases/download/v$version/alpine.erofs" \
+            --output "$dir/alpine.erofs"
+          echo "9d6c94d4bede21d514c1648d82a148b9033445de5e9cf2016ac1ba272b8ce961  $dir/alpine.erofs" | sha256sum -c -
+          test "$(wc -c < "$dir/alpine.erofs")" -eq 4046848
+          git add "$dir/alpine.erofs"
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Mirror verified unkernel Alpine system image for Playground"
+          git push origin HEAD:main
