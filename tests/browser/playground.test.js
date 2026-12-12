@@ -105,7 +105,7 @@ test('a user opens the Playground, selects a file, shares and downloads it witho
   const address = process.env.FFL_TEST_PLAYGROUND_URL ?? `${server.origin}/docs/`;
   const page = await browser.openPage(address, async (page) => {
     await page.blockRequests([
-      '*raw.githubusercontent.com/*', '*/ffl.com',
+      '*raw.githubusercontent.com/*', '*/ffl.com', '*mirror.unkernel.dev/*',
       `${server.origin}/docs/runtime-assets/*/part-000.bin`,
     ]);
   });
@@ -113,6 +113,7 @@ test('a user opens the Playground, selects a file, shares and downloads it witho
   const text = `Playground automatic relay test ${Date.now()}`;
 
   const { link, relay } = await playground.share(text);
+  assert.ok(await page.evaluate(`performance.getEntriesByType('resource').some((entry) => entry.name === new URL('./runtime-assets/unkernel/0.2.0-261128-df6d726/alpine.erofs', location.href).href && entry.responseStatus === 200)`), 'The Playground should load the pinned Alpine image from its own origin, without the upstream mirror');
   if (!process.env.FFL_TEST_PLAYGROUND_URL) {
     assert.ok(await page.evaluate(`performance.getEntriesByType('resource').some((entry) => entry.name.startsWith('https://cdn.jsdelivr.net/') && entry.name.endsWith('/part-000.bin') && entry.responseStatus === 200)`), 'The engine should retry a failed primary segment using the CDN');
   }
