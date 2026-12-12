@@ -94,7 +94,10 @@ test('npm pack installs into a clean project and runs bundled ffl.com', async ()
       "import { BrowserAssets, createFFL } from '@nuwainfo/ffl-js/browser';",
       'const { url, sha256 } = BrowserAssets.DEFAULTS.ffl;',
       "const digest = createHash('sha256').update(await readFile(new URL(url))).digest('hex');",
-      'console.log(JSON.stringify({ createFFL: typeof createFFL, matches: digest === sha256 }));',
+      'const distro = BrowserAssets.DEFAULTS.distro;',
+      "const image = await readFile(new URL(distro.url));",
+      "const distroMatches = createHash('sha256').update(image).digest('hex') === distro.sha256;",
+      'console.log(JSON.stringify({ createFFL: typeof createFFL, matches: digest === sha256, distroMatches, distroSize: image.length }));',
       '',
     ].join('\n'),
   );
@@ -103,8 +106,8 @@ test('npm pack installs into a clean project and runs bundled ffl.com', async ()
 
   assert.deepEqual(
     JSON.parse(browserEntry.stdout),
-    { createFFL: 'function', matches: true },
-    'The installed browser entry should load and point at the installed ffl.com',
+    { createFFL: 'function', matches: true, distroMatches: true, distroSize: 4046848 },
+    'The installed browser entry must include the verified engine and Alpine image',
   );
 
   const installedPackage = JSON.parse(

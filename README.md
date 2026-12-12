@@ -19,7 +19,7 @@ FFL negotiates the transfer path automatically. Direct P2P carries the file data
 
 Both runtimes use the bundled `ffl.com`, an Actually Portable Executable (APE) containing the FFL engine. Node.js runs it as a child process; the browser runs it in a WebAssembly-based Linux guest provided by [unkernel](https://github.com/pithings/unkernel). The SDK adapts platform-specific services to a shared API.
 
-The package has no runtime npm dependencies. The browser runtime loads its required engine and virtual machine assets when the application prepares a client.
+The package has no runtime npm dependencies. The browser runtime loads its required engine and virtual machine assets when the application prepares a client. The pinned Alpine system image is bundled with the package and SHA-256 verified, avoiding a dependency on the upstream image mirror.
 
 ## Get started
 

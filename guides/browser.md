@@ -29,7 +29,7 @@ The SDK discovers a matching Bore/Wisp pair automatically. The Browser addon del
 
 ## Host the application
 
-Serve the SDK modules and their package assets, including the bundled `ffl.com` and `addons/Browser.py`. Configure the bundler to preserve these assets and their relative URLs.
+Serve the SDK modules and their package assets, including the bundled `ffl.com`, `addons/Browser.py`, and `browser/runtime-assets/unkernel/0.2.0-261128-df6d726/alpine.erofs`. Configure the bundler to preserve these assets and their relative URLs.
 
 Use HTTPS (localhost is suitable for development), and configure these response headers on the application page to enable cross-origin isolation:
 
@@ -136,6 +136,8 @@ A guest transport reconnection and a valid share URL are separate conditions. Ke
 ### Runtime assets
 
 The pinned runtime versions, download URLs and SHA-256 checksums are defined in [BrowserAssets.DEFAULTS](../src/ffl/browser/assets.js). The [BrowserFFLOptions type](../src/ffl/browser/index.d.ts) documents overrides for the unkernel module, kernel, Alpine Linux image, FFL executable, guest memory and cancellation.
+
+Since v0.3.2, the SDK ships the pinned Alpine image (4,046,848 bytes) as a package asset and checks its SHA-256 before boot. It no longer uses `mirror.unkernel.dev` for the default image. Preserve the image's relative URL when serving or bundling the package. Its upstream release and provenance are recorded in [UPSTREAM.md](../src/ffl/browser/runtime-assets/unkernel/UPSTREAM.md).
 
 Use hash-verified URL descriptors for custom binary assets. The SDK also accepts caller-provided bytes or blobs, and a loaded SDK module.
 

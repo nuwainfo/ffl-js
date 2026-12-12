@@ -6,7 +6,11 @@ import { PUBLIC_SDK } from '../docs/config.js';
 class PlaygroundSDK {
   static SHARED_MODULES = ['_operations.js', '_runtime.js', 'base.js', 'events.js', 'models.js'];
 
-  static BROWSER_ASSETS = ['browser/addons/Browser.py'];
+  static BROWSER_ASSETS = [
+    'browser/addons/Browser.py',
+    'browser/runtime-assets/unkernel/0.2.0-261128-df6d726/alpine.erofs',
+    'browser/runtime-assets/unkernel/UPSTREAM.md',
+  ];
 
   static async run(check) {
     const source = new URL('../src/ffl/', import.meta.url);

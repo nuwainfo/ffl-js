@@ -33,8 +33,8 @@ export class BrowserAssets {
       sha256: '820bc1d4e6d38f09b4e258de42278f5e02d3bb4ab694961163f8dffc9e4e9f12',
     }),
     distro: Object.freeze({
-      url: 'https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/'
-        + `v${BrowserAssets.UNKERNEL_VERSION}/alpine.erofs`,
+      // Ship the verified upstream image with the SDK instead of relying on a public mirror.
+      url: new URL('./runtime-assets/unkernel/0.2.0-261128-df6d726/alpine.erofs', import.meta.url).href,
       sha256: '9d6c94d4bede21d514c1648d82a148b9033445de5e9cf2016ac1ba272b8ce961',
     }),
     ffl: Object.freeze({ url: BINARY_URL.href, sha256: BINARY_SHA256 }),

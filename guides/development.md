@@ -121,4 +121,4 @@ The Playground prepares runtime assets ahead of sharing without starting an idle
 
 4. Commit the generated files and configuration, run the automated checks, merge to `main`, and verify the GitHub Pages deployment and a real share/download on the public site.
 
-The published SDK copy includes its Browser addon asset. Keep the source and published copy byte-identical through the generator, and use immutable asset paths so a browser cannot mix engine versions.
+The published SDK copy includes its Browser addon and pinned Alpine system image (plus upstream provenance). Keep the source and published copy byte-identical through the generator, and use immutable asset paths so a browser cannot mix engine versions.
